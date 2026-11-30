@@ -1,0 +1,34 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CULauncher.Core", "CULauncher.Core\CULauncher.Core.csproj", "{3D647146-1B00-4BBD-94CA-62D6AB19D58D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CULauncher", "CULauncher\CULauncher.csproj", "{F9E3D869-FD34-43E6-BF24-1FC90AC28EDC}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "CULauncher.SelfTest", "CULauncher.SelfTest\CULauncher.SelfTest.csproj", "{C35BF196-55B5-4901-A6C6-DDF931DFDEB2}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{3D647146-1B00-4BBD-94CA-62D6AB19D58D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3D647146-1B00-4BBD-94CA-62D6AB19D58D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3D647146-1B00-4BBD-94CA-62D6AB19D58D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3D647146-1B00-4BBD-94CA-62D6AB19D58D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F9E3D869-FD34-43E6-BF24-1FC90AC28EDC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F9E3D869-FD34-43E6-BF24-1FC90AC28EDC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F9E3D869-FD34-43E6-BF24-1FC90AC28EDC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F9E3D869-FD34-43E6-BF24-1FC90AC28EDC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C35BF196-55B5-4901-A6C6-DDF931DFDEB2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C35BF196-55B5-4901-A6C6-DDF931DFDEB2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C35BF196-55B5-4901-A6C6-DDF931DFDEB2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C35BF196-55B5-4901-A6C6-DDF931DFDEB2}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

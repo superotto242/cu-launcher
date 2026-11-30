@@ -1,0 +1,277 @@
+<UserControl x:Class="CULauncher.Views.RepositoryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+             Background="{StaticResource BgBrush}">
+    <Grid Margin="24,20,24,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock Text="模组仓库" Style="{StaticResource H1}" />
+            <TextBlock x:Name="TxtSub" Style="{StaticResource Sub}" Margin="0,4,0,0"
+                       Text="从 Nexus / GitHub 找模组；内置浏览器里点下载会自动落进 data\downloads 并提示安装。" />
+        </StackPanel>
+
+        <TabControl Grid.Row="1" x:Name="Tabs" Background="Transparent" BorderThickness="0"
+                    ItemContainerStyle="{StaticResource TabItemStyle}">
+
+            <!-- ========== 在线模组（Nexus GraphQL） ========== -->
+            <TabItem Header="在线模组">
+                <Grid Margin="0,10,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Border Grid.Row="0" Style="{StaticResource Card}" Padding="12,10" Margin="0,0,0,10">
+                        <StackPanel>
+                            <WrapPanel>
+                                <ComboBox x:Name="CmbNexusSort" Style="{StaticResource InputCombo}" Width="124" Margin="0,0,8,0"
+                                          SelectionChanged="CmbNexusSort_SelectionChanged"
+                                          ToolTip="排序方式">
+                                    <ComboBoxItem Style="{StaticResource ComboItem}" Content="下载最多" Tag="downloads" />
+                                    <ComboBoxItem Style="{StaticResource ComboItem}" Content="点赞最多" Tag="endorsements" />
+                                    <ComboBoxItem Style="{StaticResource ComboItem}" Content="最近更新" Tag="updated" />
+                                    <ComboBoxItem Style="{StaticResource ComboItem}" Content="最新发布" Tag="created" />
+                                    <ComboBoxItem Style="{StaticResource ComboItem}" Content="名称 A-Z" Tag="name" />
+                                </ComboBox>
+                                <ComboBox x:Name="CmbNexusWindow" Style="{StaticResource InputCombo}" Width="118" Margin="0,0,8,0"
+                                          SelectionChanged="CmbNexusWindow_SelectionChanged"
+                                          ToolTip="只看这段时间内更新过的模组">
+                                    <ComboBoxItem Style="{StaticResource ComboItem}" Content="全部时间" Tag="0" />
+                                    <ComboBoxItem Style="{StaticResource ComboItem}" Content="最近 7 天" Tag="7" />
+                                    <ComboBoxItem Style="{StaticResource ComboItem}" Content="最近 30 天" Tag="30" />
+                                    <ComboBoxItem Style="{StaticResource ComboItem}" Content="最近 6 个月" Tag="180" />
+                                </ComboBox>
+                                <TextBox x:Name="TxtNexusFilter" Style="{StaticResource Input}" Width="196" Tag="搜模组：关键词"
+                                         Margin="0,0,8,0" KeyDown="TxtNexusFilter_KeyDown" />
+                                <Button x:Name="BtnNexusSearch" Style="{StaticResource PrimaryBtn}" Content="搜索"
+                                        Margin="0,0,8,0" Click="BtnNexusSearch_Click" />
+                                <Button x:Name="BtnNexusLoad" Style="{StaticResource BtnBase}" Content="刷新"
+                                        Margin="0,0,12,0" Click="BtnNexusLoad_Click" />
+                                <CheckBox x:Name="ChkTranslate" Style="{StaticResource Check}" Content="中文翻译"
+                                          Margin="0,0,10,0" Checked="ChkTranslate_Changed" Unchecked="ChkTranslate_Changed"
+                                          ToolTip="把英文模组名和简介翻成中文（在线翻译，结果会缓存）" />
+                                <CheckBox x:Name="ChkAdult" Style="{StaticResource Check}" Content="显示 NSFW"
+                                          Checked="ChkAdult_Changed" Unchecked="ChkAdult_Changed" />
+                            </WrapPanel>
+                            <TextBlock x:Name="TxtNexusCount" Style="{StaticResource Sub}" FontSize="11.5" Margin="0,8,0,0"
+                                       Text="正在准备…" />
+                        </StackPanel>
+                    </Border>
+
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="370" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Style="{StaticResource Card}" Padding="8">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <ListView Grid.Row="0" x:Name="ListNexus" Style="{StaticResource CardList}"
+                                          MouseDoubleClick="ListNexus_DoubleClick"
+                                          SelectionChanged="ListNexus_SelectionChanged"
+                                          ScrollViewer.ScrollChanged="ListNexus_ScrollChanged">
+                                    <ListView.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="#191D24" CornerRadius="7" Padding="10,9" Height="66">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="52" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Border Width="46" Height="46" CornerRadius="5" Background="#0E1116"
+                                                            ClipToBounds="True" VerticalAlignment="Top">
+                                                        <Image Source="{Binding Thumb}" Stretch="UniformToFill" />
+                                                    </Border>
+                                                    <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                                                        <Grid>
+                                                            <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold"
+                                                                       Foreground="{StaticResource TextBrush}"
+                                                                       TextTrimming="CharacterEllipsis" Margin="0,0,60,0" />
+                                                            <TextBlock Text="{Binding Mod.AdultText}" FontSize="10.5"
+                                                                       Foreground="{StaticResource DangerBrush}"
+                                                                       HorizontalAlignment="Right" VerticalAlignment="Top" />
+                                                        </Grid>
+                                                        <TextBlock Text="{Binding Sub}" FontSize="11.5"
+                                                                   Foreground="{StaticResource SubTextBrush}"
+                                                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                                                                   Margin="0,3,0,0" />
+                                                        <TextBlock Text="{Binding Stats}" FontSize="10.5"
+                                                                   Foreground="{StaticResource DimTextBrush}"
+                                                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
+                                                                   Margin="0,3,0,0" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListView.ItemTemplate>
+                                </ListView>
+                                <Button Grid.Row="1" x:Name="BtnMore" Style="{StaticResource GhostBtn}" Content="加载更多"
+                                        HorizontalAlignment="Center" Margin="0,6,0,2" Padding="18,6"
+                                        Visibility="Collapsed" Click="BtnMore_Click" />
+                                <TextBlock x:Name="TxtNexusEmpty" Grid.Row="0" Style="{StaticResource Sub}" TextWrapping="Wrap"
+                                           TextAlignment="Center" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           MaxWidth="360" Visibility="Collapsed"
+                                           Text="还没有数据。点「刷新」拉一次 Nexus 列表（需要先在「设置」里填 API Key）。" />
+                                <ProgressBar x:Name="BarList" Grid.Row="0" Height="2" VerticalAlignment="Top" Background="Transparent"
+                                             Foreground="{StaticResource AccentBrush}" IsIndeterminate="True"
+                                             Visibility="Collapsed" />
+                            </Grid>
+                        </Border>
+
+                        <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <StackPanel>
+                                    <Border Height="132" CornerRadius="6" Background="#0E1116" ClipToBounds="True">
+                                        <Image x:Name="ImgDetail" Stretch="UniformToFill" />
+                                    </Border>
+                                    <TextBlock x:Name="TxtDetailName" Style="{StaticResource H2}" TextWrapping="Wrap"
+                                               Margin="0,10,0,0" Text="选中左边一个模组" />
+                                    <TextBlock x:Name="TxtDetailNameZh" Style="{StaticResource Sub}" TextWrapping="Wrap"
+                                               Margin="0,2,0,0" Foreground="{StaticResource AccentBrush}" />
+                                    <TextBlock x:Name="TxtDetailStats" Style="{StaticResource Sub}" FontSize="11.5"
+                                               TextWrapping="Wrap" Margin="0,6,0,0" />
+                                    <TextBlock x:Name="TxtDetailSummary" Style="{StaticResource Sub}" TextWrapping="Wrap"
+                                               Margin="0,10,0,0" />
+                                    <TextBlock x:Name="TxtDetailSummaryZh" Style="{StaticResource Sub}" TextWrapping="Wrap"
+                                               Margin="0,6,0,0" Foreground="{StaticResource TextBrush}" />
+
+                                    <WrapPanel Margin="0,14,0,0">
+                                        <Button Style="{StaticResource PrimaryBtn}" Content="在内置浏览器打开"
+                                                Margin="0,0,8,8" Click="BtnNexusOpen_Click" />
+                                        <Button Style="{StaticResource GhostBtn}" Content="系统浏览器"
+                                                Margin="0,0,8,8" Click="BtnNexusExternal_Click" />
+                                        <Button Style="{StaticResource GhostBtn}" Content="翻译详情"
+                                                Margin="0,0,8,8" Click="BtnTranslateDetail_Click" />
+                                    </WrapPanel>
+
+                                    <Border Height="1" Background="{StaticResource LineBrush}" Margin="0,10" />
+
+                                    <TextBlock Text="Nexus 文件要网页上点下载" Style="{StaticResource Sub}" FontWeight="SemiBold" />
+                                    <TextBlock Style="{StaticResource Sub}" FontSize="11.5" TextWrapping="Wrap" Margin="0,6,0,0"
+                                               Text="流程：选中模组 →「在内置浏览器打开」→ 页面里点 Files → 点下载。下载完会落进 data\downloads，启动器提示你安装。" />
+                                    <TextBlock x:Name="TxtNexusKeyState" Style="{StaticResource Sub}" FontSize="11.5"
+                                               TextWrapping="Wrap" Margin="0,10,0,0" />
+                                    <WrapPanel Margin="0,10,0,0">
+                                        <Button Style="{StaticResource GhostBtn}" Content="打开下载文件夹"
+                                                Margin="0,0,8,8" Click="BtnOpenDownloads_Click" />
+                                        <Button Style="{StaticResource GhostBtn}" Content="打开游戏页"
+                                                Margin="0,0,8,8" Click="BtnNexusGamePage_Click" />
+                                    </WrapPanel>
+                                </StackPanel>
+                            </ScrollViewer>
+                        </Border>
+                    </Grid>
+                </Grid>
+            </TabItem>
+
+            <!-- ========== GitHub ========== -->
+            <TabItem Header="GitHub 仓库">
+                <Grid Margin="0,10,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Border Grid.Row="0" Style="{StaticResource Card}" Margin="0,0,0,10">
+                        <StackPanel>
+                            <TextBlock Text="仓库地址（owner/repo 或完整链接）；也可以直接点下面按钮查询单个仓库的最新 Release。"
+                                       Style="{StaticResource Sub}" />
+                            <TextBox x:Name="TxtGhSlug" Style="{StaticResource Input}" Margin="0,10,0,0" Tag="owner/repo 或 https://github.com/owner/repo"
+                                     ToolTip="例如 ss2295981866/cu-installer" />
+                            <WrapPanel Margin="0,10,0,0">
+                                <Button Style="{StaticResource PrimaryBtn}" Content="查询最新 Release"
+                                        Margin="0,0,8,0" Click="BtnGhQuery_Click" />
+                                <Button Style="{StaticResource BtnBase}" Content="加入监听列表"
+                                        Margin="0,0,8,0" Click="BtnGhWatch_Click" />
+                                <Button Style="{StaticResource GhostBtn}" Content="清除监听"
+                                        Click="BtnGhUnwatch_Click" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Grid.Row="1" Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock x:Name="TxtGhTitle" Text="还没有查询结果" Style="{StaticResource H2}" />
+                            <TextBlock x:Name="TxtGhInfo" Style="{StaticResource Sub}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                            <ListBox x:Name="ListGhAssets" Margin="0,10,0,0" Background="Transparent" BorderThickness="0"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="0,3">
+                                            <TextBlock Text="{Binding Name}" Style="{StaticResource Body}" FontSize="12"
+                                                       TextTrimming="CharacterEllipsis" Margin="0,0,180,0" VerticalAlignment="Center" />
+                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                                <TextBlock Text="{Binding SizeText}" Style="{StaticResource Sub}" FontSize="11"
+                                                           VerticalAlignment="Center" Margin="0,0,10,0" />
+                                                <Button Style="{StaticResource GhostBtn}" Content="下载并安装" FontSize="11.5"
+                                                        Padding="10,4" Click="BtnGhInstallAsset_Click" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <TextBlock x:Name="TxtGhBody" Style="{StaticResource Mono}" FontSize="11" TextWrapping="Wrap"
+                                       MaxHeight="200" Margin="0,12,0,0" Visibility="Collapsed" />
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- ========== 内置浏览器 ========== -->
+            <TabItem Header="内置浏览器">
+                <Grid Margin="0,10,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Border Grid.Row="0" Style="{StaticResource Card}" Padding="10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="0,0,8,0">
+                                <Button Style="{StaticResource GhostBtn}" Content="←" Width="34" Height="28" Padding="0"
+                                        Click="BtnBack_Click" />
+                                <Button Style="{StaticResource GhostBtn}" Content="→" Width="34" Height="28" Padding="0"
+                                        Margin="4,0,0,0" Click="BtnForward_Click" />
+                                <Button Style="{StaticResource GhostBtn}" Content="⟳" Width="34" Height="28" Padding="0"
+                                        Margin="4,0,0,0" Click="BtnReload_Click" />
+                            </StackPanel>
+                            <TextBox Grid.Column="2" x:Name="TxtUrl" Style="{StaticResource Input}" Height="28"
+                                     KeyDown="TxtUrl_KeyDown" />
+                            <Button Grid.Column="3" Style="{StaticResource PrimaryBtn}" Content="转到"
+                                    Height="28" Margin="8,0,0,0" Click="BtnGo_Click" />
+                        </Grid>
+                    </Border>
+                    <Grid Grid.Row="1" Margin="0,10,0,0">
+                        <wv2:WebView2 x:Name="Web" />
+                        <TextBlock x:Name="TxtWebHint" Style="{StaticResource Sub}" HorizontalAlignment="Center"
+                                   VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"
+                                   Text="内置浏览器还没有初始化。" Visibility="Collapsed" />
+                        <ProgressBar x:Name="Bar" Height="2" VerticalAlignment="Top" Background="Transparent"
+                                     Foreground="{StaticResource AccentBrush}" IsIndeterminate="True" Visibility="Collapsed" />
+                    </Grid>
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <Grid Grid.Row="2" Margin="0,10,0,0">
+            <TextBlock x:Name="TxtStatus" Style="{StaticResource Sub}" VerticalAlignment="Center" />
+            <ProgressBar x:Name="BarNexus" Width="140" Height="2" HorizontalAlignment="Right" VerticalAlignment="Center"
+                         Background="Transparent" Foreground="{StaticResource AccentBrush}" IsIndeterminate="True"
+                         Visibility="Collapsed" />
+        </Grid>
+    </Grid>
+</UserControl>

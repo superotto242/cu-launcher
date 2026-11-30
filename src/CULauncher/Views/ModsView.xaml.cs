@@ -1,0 +1,433 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using CULauncher.Core.Models;
+using CULauncher.Core.Services;
+using Microsoft.Win32;
+using ModEntry = CULauncher.Core.Models.ModEntry;
+
+namespace CULauncher.Views;
+
+/// <summary>模组列表里的一行。</summary>
+public class ModRow : INotifyPropertyChanged
+{
+    private bool _enabled;
+    private string _state = "";
+    private Brush _stateBrush = Brushes.Gray;
+
+    public ModEntry Mod { get; }
+
+    public ModRow(ModEntry mod)
+    {
+        Mod = mod;
+        _enabled = mod.Enabled;
+        Name = mod.DisplayName;
+        Sub = string.IsNullOrWhiteSpace(mod.PluginGuid) ? mod.RelPath : mod.PluginGuid;
+        Version = string.IsNullOrWhiteSpace(mod.Version) ? "-" : mod.Version;
+        SourceLabel = mod.Source?.Label ?? "本地";
+        SizeText = FmtSize(mod.SizeBytes);
+        RefreshState();
+    }
+
+    public string Name { get; }
+    public string Sub { get; }
+    public string Version { get; }
+    public string SourceLabel { get; }
+    public string SizeText { get; }
+    public string RelPath => Mod.RelPath;
+
+    public bool Enabled
+    {
+        get => _enabled;
+        set
+        {
+            if (_enabled == value) return;
+            _enabled = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string State
+    {
+        get => _state;
+        private set { _state = value; OnPropertyChanged(); }
+    }
+
+    public Brush StateBrush
+    {
+        get => _stateBrush;
+        private set { _stateBrush = value; OnPropertyChanged(); }
+    }
+
+    public void RefreshState()
+    {
+        var win = Application.Current?.MainWindow ?? Application.Current?.Windows.OfType<Window>().FirstOrDefault();
+        Brush Pick(string key) => (win?.TryFindResource(key) as Brush) ?? Brushes.Gray;
+        var ok = Pick("SuccessBrush");
+        var warn = Pick("WarnBrush");
+        var danger = Pick("DangerBrush");
+        var dim = Pick("SubTextBrush");
+
+        if (Mod.HasUpdateAvailable)
+        {
+            State = "有更新";
+            StateBrush = warn;
+        }
+        else if (Mod.Dependencies.Any(d => !d.Satisfied))
+        {
+            State = "缺少依赖";
+            StateBrush = danger;
+        }
+        else if (Mod.Warnings.Any(w => w.Contains("重复")))
+        {
+            State = "重复冲突";
+            StateBrush = danger;
+        }
+        else if (Mod.Enabled)
+        {
+            State = "已启用";
+            StateBrush = ok;
+        }
+        else
+        {
+            State = "已禁用";
+            StateBrush = dim;
+        }
+    }
+
+    private static string FmtSize(long b) => b switch
+    {
+        <= 0 => "-",
+        < 1024 => b + " B",
+        < 1024 * 1024 => (b / 1024.0).ToString("0.#") + " KB",
+        _ => (b / 1024.0 / 1024.0).ToString("0.#") + " MB"
+    };
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+    private void OnPropertyChanged([CallerMemberName] string? n = null) =>
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(n));
+}
+
+public partial class ModsView : UserControl
+{
+    private readonly ObservableCollection<ModRow> _all = new();
+    private ModScanResult? _scan;
+    private bool _busy;
+
+    public ModsView()
+    {
+        InitializeComponent();
+        Grid.ItemsSource = _all;
+        Loaded += (_, _) => Refresh();
+        LauncherState.InstanceChanged += OnInstanceChanged;
+        Unloaded += (_, _) => LauncherState.InstanceChanged -= OnInstanceChanged;
+    }
+
+    private void OnInstanceChanged() => Dispatcher.Invoke(() => { _scan = null; Refresh(); });
+
+    private void BtnRefresh_Click(object sender, RoutedEventArgs e) => Refresh();
+
+    private async void Refresh()
+    {
+        if (_busy) return;
+        var mgr = LauncherState.Manager;
+        if (mgr is null) { TxtStatus.Text = "没有游戏实例"; return; }
+        _busy = true;
+        Bar.Visibility = Visibility.Visible;
+        TxtStatus.Text = "正在扫描模组…";
+        try
+        {
+            var scan = await Task.Run(() => mgr.Scan());
+            _scan = scan;
+            Rebuild();
+            TxtSub.Text = $"共 {_scan.Mods.Count} 个模组：启用 {_scan.EnabledCount}，禁用 {_scan.DisabledCount}。勾选即启用，拖入压缩包直接安装。";
+            TxtStatus.Text = _scan.Notes.Count > 0 ? string.Join("；", _scan.Notes.Take(3)) : "扫描完成";
+        }
+        catch (Exception ex)
+        {
+            TxtStatus.Text = "扫描失败：" + ex.Message;
+        }
+        finally
+        {
+            Bar.Visibility = Visibility.Collapsed;
+            _busy = false;
+        }
+    }
+
+    /// <summary>按当前扫描结果 + 过滤条件重建列表（勾选状态从 ModEntry 来，不会丢）。</summary>
+    private void Rebuild()
+    {
+        var q = TxtFilter.Text?.Trim() ?? "";
+        var showDisabled = ChkShowDisabled.IsChecked == true;
+        _all.Clear();
+        if (_scan is null) { UpdateEmptyHint(); return; }
+        var items = _scan.Mods.AsEnumerable();
+        if (!showDisabled) items = items.Where(m => m.Enabled);
+        if (q.Length > 0)
+            items = items.Where(m =>
+                (m.DisplayName ?? "").Contains(q, StringComparison.CurrentCultureIgnoreCase) ||
+                (m.PluginGuid ?? "").Contains(q, StringComparison.CurrentCultureIgnoreCase) ||
+                (m.PluginName ?? "").Contains(q, StringComparison.CurrentCultureIgnoreCase) ||
+                m.RelPath.Contains(q, StringComparison.CurrentCultureIgnoreCase));
+        foreach (var m in items.OrderByDescending(m => m.Enabled)
+                               .ThenBy(m => m.DisplayName, StringComparer.CurrentCultureIgnoreCase))
+            _all.Add(new ModRow(m));
+
+        // 空状态：区分"真没有模组"和"过滤后没结果"
+        UpdateEmptyHint();
+    }
+
+    private void UpdateEmptyHint()
+    {
+        if (TxtEmpty is null) return;
+        TxtEmpty.Visibility = _all.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (TxtEmpty.Children.Count > 1 && TxtEmpty.Children[1] is TextBlock detail)
+            detail.Text = _scan is not null && _scan.Mods.Count > 0
+                ? "没有匹配的模组。换个关键词，或勾上「显示已禁用」。"
+                : "把 .dll 或压缩包拖进这个窗口，或点右上角「安装模组…」；也可以先去「模组仓库」找。";
+    }
+
+    private void TxtFilter_TextChanged(object sender, TextChangedEventArgs e) => Rebuild();
+
+    private void ChkShowDisabled_Changed(object sender, RoutedEventArgs e) => Rebuild();
+
+    private async void RowCheck_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not CheckBox { DataContext: ModRow row } chk) return;
+        if (LauncherState.Manager is null) return;
+        if (LauncherState.Manager.IsGameRunning())
+        {
+            MessageBox.Show("游戏正在运行，先关掉游戏再改模组。", "模组管理", MessageBoxButton.OK, MessageBoxImage.Warning);
+            chk.IsChecked = row.Mod.Enabled;
+            return;
+        }
+        var want = chk.IsChecked == true;
+        var (ok, msg) = await Task.Run(() => LauncherState.Manager.SetEnabled(row.Mod, want));
+        if (!ok)
+        {
+            chk.IsChecked = row.Mod.Enabled;
+            MessageBox.Show(msg, "修改模组状态失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        row.Mod.Enabled = want;
+        row.Enabled = want;
+        row.RefreshState();
+        LauncherState.NotifyDataChanged();
+        TxtStatus.Text = msg;
+    }
+
+    private List<ModRow> SelectedRows =>
+        Grid.SelectedItems.Cast<ModRow>().ToList();
+
+    private async void BtnEnableSel_Click(object sender, RoutedEventArgs e) => await SetSelected(true);
+    private async void BtnDisableSel_Click(object sender, RoutedEventArgs e) => await SetSelected(false);
+
+    private async Task SetSelected(bool enabled)
+    {
+        var rows = SelectedRows;
+        if (rows.Count == 0) { TxtStatus.Text = "先选中模组"; return; }
+        if (LauncherState.Manager is null) return;
+        if (LauncherState.Manager.IsGameRunning())
+        {
+            MessageBox.Show("游戏正在运行，先关掉游戏再改模组。", "模组管理", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        Bar.Visibility = Visibility.Visible;
+        var (ok, errors) = await Task.Run(() => LauncherState.Manager.SetManyEnabled(rows.Select(r => r.Mod), enabled, null));
+        Bar.Visibility = Visibility.Collapsed;
+        foreach (var r in rows) { r.Mod.Enabled = enabled; r.Enabled = enabled; r.RefreshState(); }
+        TxtStatus.Text = $"已{(enabled ? "启用" : "禁用")} {ok} 个" + (errors.Count > 0 ? $"，{errors.Count} 个失败" : "");
+        if (errors.Count > 0) MessageBox.Show(string.Join("\n", errors.Take(8)), "部分失败", MessageBoxButton.OK, MessageBoxImage.Warning);
+        LauncherState.NotifyDataChanged();
+    }
+
+    private void BtnOpenSel_Click(object sender, RoutedEventArgs e)
+    {
+        var inst = LauncherState.Instance;
+        if (inst is null) return;
+        var row = SelectedRows.FirstOrDefault();
+        if (row is null)
+        {
+            ModManager.OpenFolder(inst.PluginsDir);
+            return;
+        }
+        var root = row.Mod.Enabled ? inst.PluginsDir : inst.DisabledDir;
+        var target = row.Mod.IsDirectory
+            ? Path.Combine(root, row.Mod.RelPath)
+            : Path.GetDirectoryName(Path.Combine(root, row.Mod.RelPath))!;
+        if (Directory.Exists(target)) ModManager.OpenFolder(target);
+        else ModManager.OpenFolder(root);
+    }
+
+    private void BtnUninstallSel_Click(object sender, RoutedEventArgs e)
+    {
+        var rows = SelectedRows;
+        if (rows.Count == 0) { TxtStatus.Text = "先选中模组"; return; }
+        if (LauncherState.Manager is null) return;
+        if (LauncherState.Manager.IsGameRunning())
+        {
+            MessageBox.Show("游戏正在运行，先关掉游戏再卸载模组。", "卸载模组", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+        var names = string.Join("\n", rows.Select(r => "· " + r.Name));
+        if (!LauncherState.Settings.ConfirmBeforeUninstall ||
+            MessageBox.Show($"确定要卸载以下模组吗？\n\n{names}\n\n它们会被移到 data\\trash，可手动恢复。",
+                "卸载模组", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
+            return;
+
+        var lines = new List<string>();
+        foreach (var r in rows)
+        {
+            var (ok, msg) = LauncherState.Manager.Uninstall(r.Mod);
+            lines.Add((ok ? "✓ " : "✗ ") + r.Name + "：" + msg);
+        }
+        MessageBox.Show(string.Join("\n", lines), "卸载结果", MessageBoxButton.OK, MessageBoxImage.Information);
+        LauncherState.NotifyDataChanged();
+        Refresh();
+    }
+
+    private async void BtnInstall_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog
+        {
+            Title = "选择模组压缩包或 dll",
+            Filter = "模组文件|*.zip;*.7z;*.rar;*.dll;*.tar|压缩包|*.zip;*.7z;*.rar;*.tar|插件 dll|*.dll|所有文件|*.*",
+            Multiselect = true,
+            CheckFileExists = true
+        };
+        if (dlg.ShowDialog() != true) return;
+        await InstallPaths(dlg.FileNames);
+    }
+
+    private async void BtnInstallFolder_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog
+        {
+            Title = "选中要安装的模组文件夹（在文件夹里点「打开」，再点此处文件名输入框回车）",
+            CheckFileExists = false,
+            ValidateNames = false,
+            FileName = "选择此文件夹"
+        };
+        if (dlg.ShowDialog() != true) return;
+        var dir = Path.GetDirectoryName(dlg.FileName)!;
+        await InstallPaths(new[] { dir });
+    }
+
+    private async Task InstallPaths(IEnumerable<string> paths)
+    {
+        var mgr = LauncherState.Manager;
+        var inst = LauncherState.Instance;
+        if (mgr is null || inst is null) return;
+        if (mgr.IsGameRunning())
+        {
+            MessageBox.Show("游戏正在运行，先关掉游戏再装模组。", "安装模组", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        Bar.Visibility = Visibility.Visible;
+        TxtStatus.Text = "正在安装…";
+        var lines = new List<string>();
+        var installedRel = new List<string>();
+        foreach (var p in paths)
+        {
+            try
+            {
+                var result = await Task.Run(() => new ModInstaller(inst, mgr.Store).Install(p));
+                foreach (var it in result.Items)
+                {
+                    lines.Add("✓ " + it.Name + (!string.IsNullOrEmpty(it.Version) ? " " + it.Version : "") + (it.Replaced ? "（已替换旧版本）" : ""));
+                    if (!string.IsNullOrEmpty(it.RelPath)) installedRel.Add(it.RelPath);
+                }
+                foreach (var w in result.Warnings) lines.Add("! " + w);
+                foreach (var m in result.Messages) lines.Add(m);
+                if (!result.Success && result.Messages.Count == 0) lines.Add("✗ " + Path.GetFileName(p) + "：" + result.Summary);
+            }
+            catch (Exception ex)
+            {
+                lines.Add("✗ " + Path.GetFileName(p) + "：" + ex.Message);
+            }
+        }
+
+        // 用户关掉了「自动启用新模组」时，把刚装的模组移到 plugins_disabled
+        if (!LauncherState.Settings.AutoEnableNewMods && installedRel.Count > 0)
+        {
+            var toDisable = mgr.Scan().Mods.Where(m => installedRel.Contains(m.RelPath) && m.Enabled).ToList();
+            if (toDisable.Count > 0)
+            {
+                var (_, errs) = mgr.SetManyEnabled(toDisable, false, null);
+                lines.Add($"已按设置把 {toDisable.Count - errs.Count} 个新模组放进 plugins_disabled。");
+            }
+        }
+
+        Bar.Visibility = Visibility.Collapsed;
+        TxtStatus.Text = "安装结束";
+        // 选错目录时可能一次冒出几十条同名提示，只留前面几条 + 总数
+        if (lines.Count > 12)
+        {
+            var rest = lines.Count - 12;
+            lines = lines.Take(12).ToList();
+            lines.Add($"……还有 {rest} 条类似的提示（多半是选错了目录，里面全是别的 dll）。");
+        }
+        MessageBox.Show(string.Join("\n", lines), "安装模组", MessageBoxButton.OK, MessageBoxImage.Information);
+        LauncherState.NotifyDataChanged();
+        Refresh();
+    }
+
+    private void OnDragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private async void OnDrop(object sender, DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
+        var paths = (string[])e.Data.GetData(DataFormats.FileDrop)!;
+        if (paths.Length > 0) await InstallPaths(paths);
+    }
+
+    private async void BtnCheckUpdates_Click(object sender, RoutedEventArgs e)
+    {
+        var rows = _all.ToList();
+        if (rows.Count == 0) { TxtStatus.Text = "没有可检查的模组"; return; }
+        var sourceMods = rows.Where(r => r.Mod.Source?.Type is ModSourceType.Nexus or ModSourceType.GitHub).Select(r => r.Mod).ToList();
+        if (sourceMods.Count == 0)
+        {
+            MessageBox.Show("这些模组没有记录来源信息（Nexus/GitHub），无法自动查更新。\n\n在线安装的模组会自动记下来源；手动装的模组可以在「模组仓库」里重新装一次来关联来源。",
+                "检查更新", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        Bar.Visibility = Visibility.Visible;
+        TxtStatus.Text = "正在检查更新…";
+        try
+        {
+            var checker = new UpdateChecker(LauncherState.CreateNexus(), LauncherState.CreateGitHub());
+            var progress = new Progress<string>(s => TxtStatus.Text = "正在检查更新… " + s);
+            var result = await Task.Run(async () => await checker.CheckAsync(sourceMods, progress));
+            foreach (var row in rows)
+            {
+                var hit = result.Updates.FirstOrDefault(u => u.RelPath == row.RelPath);
+                if (hit is null) continue;
+                row.Mod.HasUpdateAvailable = hit.IsNewer;
+                row.Mod.LatestVersion = hit.LatestVersion;
+                row.RefreshState();
+            }
+            TxtStatus.Text = result.Newer > 0
+                ? $"发现 {result.Newer} 个有更新的模组"
+                : "全部都是最新版本";
+            var newer = result.Updates.Where(u => u.IsNewer).ToList();
+            if (newer.Count > 0)
+                MessageBox.Show(string.Join("\n", newer.Select(u => $"· {u.Name}：{u.CurrentVersion} → {u.LatestVersion}")),
+                    "有可用更新", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            TxtStatus.Text = "检查更新失败：" + ex.Message;
+        }
+        finally { Bar.Visibility = Visibility.Collapsed; }
+    }
+}

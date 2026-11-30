@@ -1,0 +1,50 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <!-- 托盘图标用 WinForms 的 NotifyIcon -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>未知伤亡启动器</AssemblyName>
+    <RootNamespace>CULauncher</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <Version>1.1.2</Version>
+    <FileVersion>1.1.2.0</FileVersion>
+    <AssemblyVersion>1.1.2.0</AssemblyVersion>
+    <Product>未知伤亡 模组启动器</Product>
+    <Description>未知伤亡（Casualties: Unknown）模组管理器与启动器</Description>
+    <Company>CU Launcher</Company>
+    <Copyright>非官方工具，与 Orsoniks / Oro Interactive 无关</Copyright>
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <!-- WPF 自己做 DPI 感知，WinForms 分析器对 manifest 的提示不适用 -->
+    <NoWarn>$(NoWarn);WFAC010</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CULauncher.Core\CULauncher.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- UseWindowsForms 会带进 System.Windows.Forms / System.Drawing 的全局 using，
+         和 WPF 的 UserControl / Brush / KeyEventArgs 全面撞名；这里把它们摘掉，
+         托盘代码里显式写 WinForms 别名。 -->
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\mascot.png" />
+    <Resource Include="Assets\sponsor\afdian.png" />
+  </ItemGroup>
+
+</Project>

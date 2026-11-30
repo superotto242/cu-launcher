@@ -1,0 +1,148 @@
+<mxfile host="dsh-drawai" agent="dsh-drawai" type="device">
+  <diagram id="dsh-drawai-page-1" name="Page-1">
+    <mxGraphModel dx="0" dy="0" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="850" pageHeight="1100" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <object label="主片 A · 0–38s
+模组启动器 产品介绍（上）" drawaiMedia="1" drawaiMotion="1" motion="{&quot;version&quot;:1,&quot;prompt&quot;:&quot;&quot;,&quot;mode&quot;:&quot;scene&quot;,&quot;width&quot;:1280,&quot;height&quot;:720,&quot;fps&quot;:30,&quot;duration&quot;:12,&quot;results&quot;:[]}" id="n1">
+          <mxCell id="n1" style="shape=image;imageAspect=0;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20160%2090%22%3E%3Crect%20width%3D%22160%22%20height%3D%2290%22%20fill%3D%22%231f1f1f%22%2F%3E%3Ccircle%20cx%3D%2280%22%20cy%3D%2245%22%20r%3D%2220%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.92%22%2F%3E%3Cpath%20d%3D%22M74%2035%20L74%2055%20L94%2045%20Z%22%20fill%3D%22%231f1f1f%22%2F%3E%3C%2Fsvg%3E;" vertex="1" parent="1">
+            <mxGeometry x="800" y="40" width="620" height="349" as="geometry" />
+          </mxCell>
+        </object>
+        <object label="主片 B · 38–75s
+模组启动器 产品介绍（下）" drawaiMedia="1" drawaiMotion="1" motion="{&quot;version&quot;:1,&quot;prompt&quot;:&quot;&quot;,&quot;mode&quot;:&quot;scene&quot;,&quot;width&quot;:1280,&quot;height&quot;:720,&quot;fps&quot;:30,&quot;duration&quot;:12,&quot;results&quot;:[]}" id="n2">
+          <mxCell id="n2" style="shape=image;imageAspect=0;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20160%2090%22%3E%3Crect%20width%3D%22160%22%20height%3D%2290%22%20fill%3D%22%231f1f1f%22%2F%3E%3Ccircle%20cx%3D%2280%22%20cy%3D%2245%22%20r%3D%2220%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.92%22%2F%3E%3Cpath%20d%3D%22M74%2035%20L74%2055%20L94%2045%20Z%22%20fill%3D%22%231f1f1f%22%2F%3E%3C%2Fsvg%3E;" vertex="1" parent="1">
+            <mxGeometry x="800" y="640" width="620" height="349" as="geometry" />
+          </mxCell>
+        </object>
+        <object label="镜头参考
+stroke-segment-build · stroke-segment-build" drawaiShotCard="1" shotCardId="stroke-segment-build" shotStyleKey="stroke-segment-build" shotCommit="1266a3ec4831289c4d893d42dd5102723658039a" id="n3">
+          <mxCell id="n3" style="rounded=1;arcSize=12;whiteSpace=wrap;fontSize=14;fontColor=#44336b;fillColor=#eeeafa;strokeColor=#9482dc;" vertex="1" parent="1">
+            <mxGeometry x="40" y="40" width="300" height="120" as="geometry" />
+          </mxCell>
+        </object>
+        <object label="镜头参考
+list-stack-press · list-stack-press" drawaiShotCard="1" shotCardId="list-stack-press" shotStyleKey="list-stack-press" shotCommit="1266a3ec4831289c4d893d42dd5102723658039a" id="n4">
+          <mxCell id="n4" style="rounded=1;arcSize=12;whiteSpace=wrap;fontSize=14;fontColor=#44336b;fillColor=#eeeafa;strokeColor=#9482dc;" vertex="1" parent="1">
+            <mxGeometry x="40" y="190" width="300" height="120" as="geometry" />
+          </mxCell>
+        </object>
+        <object label="镜头参考
+wall-reveal-moves · wireframe-draw-on 蓝图描线成形" drawaiShotCard="1" shotCardId="wall-reveal-moves" shotStyleKey="wireframe-draw-on" shotCommit="1266a3ec4831289c4d893d42dd5102723658039a" id="n5">
+          <mxCell id="n5" style="rounded=1;arcSize=12;whiteSpace=wrap;fontSize=14;fontColor=#44336b;fillColor=#eeeafa;strokeColor=#9482dc;" vertex="1" parent="1">
+            <mxGeometry x="40" y="340" width="300" height="120" as="geometry" />
+          </mxCell>
+        </object>
+        <object label="镜头参考
+canvas-materialize-moves · panel-to-canvas 行倒卡" drawaiShotCard="1" shotCardId="canvas-materialize-moves" shotStyleKey="panel-to-canvas" shotCommit="1266a3ec4831289c4d893d42dd5102723658039a" id="n6">
+          <mxCell id="n6" style="rounded=1;arcSize=12;whiteSpace=wrap;fontSize=14;fontColor=#44336b;fillColor=#eeeafa;strokeColor=#9482dc;" vertex="1" parent="1">
+            <mxGeometry x="40" y="490" width="300" height="120" as="geometry" />
+          </mxCell>
+        </object>
+        <object label="镜头参考
+scroll-brake-moves · changelog-scroll-brake" drawaiShotCard="1" shotCardId="scroll-brake-moves" shotStyleKey="changelog-scroll-brake" shotCommit="1266a3ec4831289c4d893d42dd5102723658039a" id="n7">
+          <mxCell id="n7" style="rounded=1;arcSize=12;whiteSpace=wrap;fontSize=14;fontColor=#44336b;fillColor=#eeeafa;strokeColor=#9482dc;" vertex="1" parent="1">
+            <mxGeometry x="40" y="640" width="300" height="120" as="geometry" />
+          </mxCell>
+        </object>
+        <object label="镜头参考
+type-and-filter · type-and-filter" drawaiShotCard="1" shotCardId="type-and-filter" shotStyleKey="type-and-filter" shotCommit="1266a3ec4831289c4d893d42dd5102723658039a" id="n8">
+          <mxCell id="n8" style="rounded=1;arcSize=12;whiteSpace=wrap;fontSize=14;fontColor=#44336b;fillColor=#eeeafa;strokeColor=#9482dc;" vertex="1" parent="1">
+            <mxGeometry x="40" y="790" width="300" height="120" as="geometry" />
+          </mxCell>
+        </object>
+        <object label="镜头参考
+spotlight-hero-card · spotlight-hero-card" drawaiShotCard="1" shotCardId="spotlight-hero-card" shotStyleKey="spotlight-hero-card" shotCommit="1266a3ec4831289c4d893d42dd5102723658039a" id="n9">
+          <mxCell id="n9" style="rounded=1;arcSize=12;whiteSpace=wrap;fontSize=14;fontColor=#44336b;fillColor=#eeeafa;strokeColor=#9482dc;" vertex="1" parent="1">
+            <mxGeometry x="40" y="940" width="300" height="120" as="geometry" />
+          </mxCell>
+        </object>
+        <object label="镜头参考
+row-embed · row-embed" drawaiShotCard="1" shotCardId="row-embed" shotStyleKey="row-embed" shotCommit="1266a3ec4831289c4d893d42dd5102723658039a" id="n10">
+          <mxCell id="n10" style="rounded=1;arcSize=12;whiteSpace=wrap;fontSize=14;fontColor=#44336b;fillColor=#eeeafa;strokeColor=#9482dc;" vertex="1" parent="1">
+            <mxGeometry x="40" y="1090" width="300" height="120" as="geometry" />
+          </mxCell>
+        </object>
+        <object label="镜头参考
+letterspace-materialize · letterspace-materialize" drawaiShotCard="1" shotCardId="letterspace-materialize" shotStyleKey="letterspace-materialize" shotCommit="1266a3ec4831289c4d893d42dd5102723658039a" id="n11">
+          <mxCell id="n11" style="rounded=1;arcSize=12;whiteSpace=wrap;fontSize=14;fontColor=#44336b;fillColor=#eeeafa;strokeColor=#9482dc;" vertex="1" parent="1">
+            <mxGeometry x="40" y="1240" width="300" height="120" as="geometry" />
+          </mxCell>
+        </object>
+        <mxCell id="e1" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;exitX=1;exitY=0.5;entryX=0;entryY=0.5;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n3" target="n1">
+          <mxGeometry relative="1" as="geometry" >
+  <Array as="points">
+    <mxPoint x="600" y="100" />
+    <mxPoint x="600" y="214" />
+  </Array>
+</mxGeometry>
+        </mxCell>
+        <mxCell id="e2" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;exitX=1;exitY=0.5;entryX=0;entryY=0.5;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n4" target="n1">
+          <mxGeometry relative="1" as="geometry" >
+  <Array as="points">
+    <mxPoint x="600" y="250" />
+    <mxPoint x="600" y="214" />
+  </Array>
+</mxGeometry>
+        </mxCell>
+        <mxCell id="e3" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;exitX=1;exitY=0.5;entryX=0;entryY=0.5;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n5" target="n1">
+          <mxGeometry relative="1" as="geometry" >
+  <Array as="points">
+    <mxPoint x="600" y="400" />
+    <mxPoint x="600" y="214" />
+  </Array>
+</mxGeometry>
+        </mxCell>
+        <mxCell id="e4" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;exitX=1;exitY=0.5;entryX=0;entryY=0.5;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n6" target="n1">
+          <mxGeometry relative="1" as="geometry" >
+  <Array as="points">
+    <mxPoint x="600" y="550" />
+    <mxPoint x="600" y="214" />
+  </Array>
+</mxGeometry>
+        </mxCell>
+        <mxCell id="e5" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;exitX=1;exitY=0.5;entryX=0;entryY=0.5;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n7" target="n2">
+          <mxGeometry relative="1" as="geometry" >
+  <Array as="points">
+    <mxPoint x="600" y="700" />
+    <mxPoint x="600" y="814" />
+  </Array>
+</mxGeometry>
+        </mxCell>
+        <mxCell id="e6" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;exitX=1;exitY=0.5;entryX=0;entryY=0.5;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n8" target="n2">
+          <mxGeometry relative="1" as="geometry" >
+  <Array as="points">
+    <mxPoint x="600" y="850" />
+    <mxPoint x="600" y="814" />
+  </Array>
+</mxGeometry>
+        </mxCell>
+        <mxCell id="e7" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;exitX=1;exitY=0.5;entryX=0;entryY=0.5;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n9" target="n2">
+          <mxGeometry relative="1" as="geometry" >
+  <Array as="points">
+    <mxPoint x="600" y="1000" />
+    <mxPoint x="600" y="814" />
+  </Array>
+</mxGeometry>
+        </mxCell>
+        <mxCell id="e8" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;exitX=1;exitY=0.5;entryX=0;entryY=0.5;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n10" target="n2">
+          <mxGeometry relative="1" as="geometry" >
+  <Array as="points">
+    <mxPoint x="600" y="1150" />
+    <mxPoint x="600" y="814" />
+  </Array>
+</mxGeometry>
+        </mxCell>
+        <mxCell id="e9" style="rounded=1;html=1;edgeStyle=orthogonalEdgeStyle;orthogonalLoop=1;jettySize=auto;exitX=1;exitY=0.5;entryX=0;entryY=0.5;endArrow=classic;drawaiRoutingMode=manual;" edge="1" parent="1" source="n11" target="n2">
+          <mxGeometry relative="1" as="geometry" >
+  <Array as="points">
+    <mxPoint x="600" y="1300" />
+    <mxPoint x="600" y="814" />
+  </Array>
+</mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

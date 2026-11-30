@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>CULauncher.SelfTest</RootNamespace>
+    <AssemblyName>CULauncher.SelfTest</AssemblyName>
+    <!-- System.Drawing 只用于二维码解码诊断，平台告警对本工具无意义 -->
+    <NoWarn>$(NoWarn);CA1416</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CULauncher.Core\CULauncher.Core.csproj" />
+    <PackageReference Include="Mono.Cecil" Version="0.11.6" />
+    <!-- 只用于自测里解码赞助页二维码，不进发布产物 -->
+    <PackageReference Include="ZXing.Net" Version="0.16.9" />
+    <PackageReference Include="System.Drawing.Common" Version="8.0.0" />
+  </ItemGroup>
+
+</Project>

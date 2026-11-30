@@ -1,0 +1,70 @@
+<UserControl x:Class="CULauncher.Views.SponsorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{StaticResource BgBrush}">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="24,20,24,24">
+        <StackPanel MaxWidth="980" HorizontalAlignment="Left">
+
+            <TextBlock Text="支持这个项目" Style="{StaticResource H1}" />
+            <TextBlock Style="{StaticResource Sub}" Margin="0,6,0,0" TextWrapping="Wrap"
+                       Text="启动器是免费的，所有功能都开放，没有任何付费墙。如果它帮你省了时间，愿意的话可以请我喝杯东西——这些钱会用在后续版本的游戏更新适配、模组接口变化和日常维护上。" />
+
+            <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Margin="0,0,20,0">
+                        <TextBlock Text="爱发电" Style="{StaticResource H2}" />
+                        <TextBlock Style="{StaticResource Sub}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                   Text="国内用起来最省事的一种：扫码或在浏览器里打开，可选金额，支持一次性打赏。" />
+
+                        <Border Background="#1B1F29" BorderBrush="{StaticResource LineBrush}" BorderThickness="1"
+                                CornerRadius="6" Padding="10,8" Margin="0,14,0,0">
+                            <TextBlock x:Name="TxtUrl" Style="{StaticResource Mono}" FontSize="12"
+                                       Foreground="{StaticResource AccentBrush}" TextTrimming="CharacterEllipsis" />
+                        </Border>
+
+                        <WrapPanel Margin="0,14,0,0">
+                            <Button x:Name="BtnOpen" Style="{StaticResource PrimaryBtn}" Content="打开爱发电"
+                                    Click="BtnOpen_Click" Margin="0,0,8,0" />
+                            <Button x:Name="BtnCopy" Style="{StaticResource GhostBtn}" Content="复制链接"
+                                    Click="BtnCopy_Click" />
+                        </WrapPanel>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1" VerticalAlignment="Top">
+                        <Border Background="White" CornerRadius="10" Padding="12">
+                            <Image x:Name="ImgQr" Width="220" Height="220" Stretch="Fill"
+                                   RenderOptions.BitmapScalingMode="HighQuality" />
+                        </Border>
+                        <TextBlock Text="手机扫码打开" Style="{StaticResource Sub}" FontSize="11"
+                                   HorizontalAlignment="Center" Margin="0,8,0,0"
+                                   Foreground="{StaticResource DimTextBrush}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                <StackPanel>
+                    <TextBlock Text="这笔钱会花在哪" Style="{StaticResource H2}" />
+                    <TextBlock Style="{StaticResource Sub}" Margin="0,8,0,0" TextWrapping="Wrap"
+                               Text="· 跟游戏版本更新：每次本体更新都要重新核对 BepInEx、Harmony 补丁点、模组接口，这部分最费时间。&#10;· 跟进 Nexus 接口变化：现在走 GraphQL，接口一改就得重写查询与分页。&#10;· 修 bug 与做小功能：模组识别、语言包、补充包这类「看起来小、实际很碎」的适配。" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource Card}" Margin="0,12,0,0">
+                <StackPanel>
+                    <TextBlock Text="几句话说明" Style="{StaticResource H2}" />
+                    <TextBlock Style="{StaticResource Sub}" Margin="0,8,0,0" TextWrapping="Wrap"
+                               Text="· 赞助是自愿的赠与，不构成购买，也不换取任何功能或优先支持。&#10;· 不赞助也能用全部功能，以后也不会把功能放到付费墙后面。&#10;· 我不会拿你的游戏数据做任何事：启动器只读写本机的游戏目录和 exe 旁边的 data 目录。" />
+                </StackPanel>
+            </Border>
+
+            <TextBlock x:Name="TxtVersion" Style="{StaticResource Sub}" FontSize="11"
+                       Foreground="{StaticResource DimTextBrush}" Margin="2,16,0,0" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

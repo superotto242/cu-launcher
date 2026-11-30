@@ -1,0 +1,28 @@
+# ── 构建产物 ─────────────────────────────────────────
+bin/
+obj/
+dist/
+dist-portable/
+*.user
+*.suo
+.vs/
+
+# ── 运行期数据（每家机器自己生成，不能进仓库）────────
+data/
+**/data/instances.json
+**/data/settings.json
+*.log
+logs/
+
+# ── 大文件 / 素材（发版走 Releases，不放 git 历史）────
+video/*.mp4
+video/_*.png
+*.zip
+*.7z
+*.rar
+
+# ── 临时 ─────────────────────────────────────────────
+*.tmp
+*.bak
+.DS_Store
+Thumbs.db
