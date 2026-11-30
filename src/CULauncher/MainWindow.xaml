@@ -29,10 +29,10 @@
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
                     <Image Width="22" Height="22" VerticalAlignment="Center"
                            Source="pack://application:,,,/Assets/app.ico" />
-                    <TextBlock Text="未知伤亡" FontSize="13.5" FontWeight="SemiBold"
+                    <TextBlock Text="CUL启动器" FontSize="13.5" FontWeight="SemiBold"
                                Foreground="{StaticResource TextBrush}" Margin="9,0,0,0" VerticalAlignment="Center" />
-                    <TextBlock Text="CUL启动器" FontSize="12" Foreground="{StaticResource DimTextBrush}"
-                               Margin="7,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock Text="未知伤亡 模组管理" FontSize="12" Foreground="{StaticResource DimTextBrush}"
+                               Margin="8,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
