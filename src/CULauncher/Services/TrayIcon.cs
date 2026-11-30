@@ -30,7 +30,7 @@ public sealed class TrayIcon : IDisposable
 
         _icon = new WinForms.NotifyIcon
         {
-            Text = "未知伤亡 模组启动器",
+            Text = "CUL启动器",
             Icon = LoadIcon(),
             Visible = true,
             ContextMenuStrip = menu
@@ -40,7 +40,7 @@ public sealed class TrayIcon : IDisposable
         {
             if (e.Button == WinForms.MouseButtons.Left) ShowMain();
         };
-        _icon.BalloonTipTitle = "未知伤亡 模组启动器";
+        _icon.BalloonTipTitle = "CUL启动器";
         _icon.BalloonTipText = "程序还在托盘里，双击图标可以回到主界面。";
 
         try

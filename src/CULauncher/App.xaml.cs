@@ -43,7 +43,7 @@ public partial class App : Application
     {
         WriteCrash(e.Exception);
         MessageBox.Show("启动器遇到一个未处理的错误：\n\n" + e.Exception.Message +
-                        "\n\n详细信息已写入 data\\logs\\crash.log。", "未知伤亡启动器",
+                        "\n\n详细信息已写入 data\\logs\\crash.log。", "CUL启动器",
             MessageBoxButton.OK, MessageBoxImage.Error);
         e.Handled = true;
     }

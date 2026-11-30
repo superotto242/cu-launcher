@@ -1,16 +1,16 @@
-# 未知伤亡 模组启动器
+# CUL启动器
 
 《Casualties: Unknown》的桌面模组管理器（C# / WPF / .NET 8），绿色便携，图标是游戏主角 Expie。
 
-> **下载**：[最新版 v1.1.2 · Windows x64 免安装](https://github.com/superotto242/cu-launcher/releases/latest) —— 解压双击即可，不需要装 .NET。
+> **下载**：[最新版 v1.1.3 · Windows x64 免安装](https://github.com/superotto242/cu-launcher/releases/latest) —— 解压双击即可，不需要装 .NET。
 
 ![界面](docs/ui-3-模组仓库.png)
 
 ## 直接用
 
 ```
-dist\未知伤亡启动器.exe            普通版（需要 .NET 8 Desktop Runtime，约 2 MB）
-dist-portable\未知伤亡启动器.exe   免安装单文件版（自包含，71.6 MB，不需要装 .NET）
+dist\CUL启动器.exe            普通版（需要 .NET 8 Desktop Runtime，约 2 MB）
+dist-portable\CUL启动器.exe   免安装单文件版（自包含，71.6 MB，不需要装 .NET）
 ```
 
 首次启动会自动从 Steam 库找到游戏本体。游戏还没装 BepInEx 的话，在「概览」点 **安装 BepInEx 框架**（自动下载 5.4.23.5 并解压到游戏目录），然后就能装模组了。

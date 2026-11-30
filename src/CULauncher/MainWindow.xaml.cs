@@ -53,7 +53,7 @@ public partial class MainWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show("初始化失败：" + ex.Message, "未知伤亡启动器", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show("初始化失败：" + ex.Message, "CUL启动器", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         RefreshInstances();
         _ready = true;

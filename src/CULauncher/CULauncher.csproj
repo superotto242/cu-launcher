@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
@@ -8,15 +8,15 @@
     <UseWPF>true</UseWPF>
     <!-- 托盘图标用 WinForms 的 NotifyIcon -->
     <UseWindowsForms>true</UseWindowsForms>
-    <AssemblyName>未知伤亡启动器</AssemblyName>
+    <AssemblyName>CUL启动器</AssemblyName>
     <RootNamespace>CULauncher</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
-    <Version>1.1.2</Version>
-    <FileVersion>1.1.2.0</FileVersion>
-    <AssemblyVersion>1.1.2.0</AssemblyVersion>
-    <Product>未知伤亡 模组启动器</Product>
+    <Version>1.1.3</Version>
+    <FileVersion>1.1.3.0</FileVersion>
+    <AssemblyVersion>1.1.3.0</AssemblyVersion>
+    <Product>CUL启动器</Product>
     <Description>未知伤亡（Casualties: Unknown）模组管理器与启动器</Description>
     <Company>CU Launcher</Company>
     <Copyright>非官方工具，与 Orsoniks / Oro Interactive 无关</Copyright>

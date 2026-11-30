@@ -1,8 +1,8 @@
-﻿<Window x:Class="CULauncher.MainWindow"
+<Window x:Class="CULauncher.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
-        Title="未知伤亡 模组启动器" Height="820" Width="1280"
+        Title="CUL启动器" Height="820" Width="1280"
         MinHeight="620" MinWidth="1000"
         Icon="pack://application:,,,/Assets/app.ico"
         WindowStartupLocation="CenterScreen"
@@ -31,7 +31,7 @@
                            Source="pack://application:,,,/Assets/app.ico" />
                     <TextBlock Text="未知伤亡" FontSize="13.5" FontWeight="SemiBold"
                                Foreground="{StaticResource TextBrush}" Margin="9,0,0,0" VerticalAlignment="Center" />
-                    <TextBlock Text="模组启动器" FontSize="12" Foreground="{StaticResource DimTextBrush}"
+                    <TextBlock Text="CUL启动器" FontSize="12" Foreground="{StaticResource DimTextBrush}"
                                Margin="7,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
 
@@ -166,7 +166,7 @@
                         <TextBlock x:Name="TxtStatus" VerticalAlignment="Center" FontSize="11.5"
                                    Foreground="{StaticResource DimTextBrush}">就绪</TextBlock>
                         <TextBlock x:Name="TxtVersion" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                   FontSize="11.5" Foreground="{StaticResource DimTextBrush}">v1.1.2</TextBlock>
+                                   FontSize="11.5" Foreground="{StaticResource DimTextBrush}">v1.1.3</TextBlock>
                     </Grid>
                 </Border>
             </Grid>

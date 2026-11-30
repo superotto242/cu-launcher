@@ -59,7 +59,7 @@ public partial class SettingsView : UserControl
 
         var ver = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
         TxtAbout.Text =
-            $"未知伤亡启动器 v{ver}\n" +
+            $"CUL启动器 v{ver}\n" +
             "给《未知伤亡》(Casualties: Unknown, Steam AppID 4576490) 做的 BepInEx 模组管理器。\n" +
             "数据全部放在 exe 旁边的 data 目录，绿色便携：换台电脑复制整个文件夹就能用。\n" +
             "模组来自 Nexus（scavprototype）、GitHub 或你手动下载的压缩包。本软件与游戏官方无关。";

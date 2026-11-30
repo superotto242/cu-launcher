@@ -48,7 +48,7 @@ public partial class SponsorView : UserControl
         ImgQr.Source = File.Exists(custom) ? LoadFrom(custom) : LoadFromResource();
 
         var ver = Assembly.GetExecutingAssembly().GetName().Version;
-        TxtVersion.Text = $"未知伤亡 模组启动器 v{ver?.Major}.{ver?.Minor}.{ver?.Build}　·　赞助页不含任何追踪代码";
+        TxtVersion.Text = $"CUL启动器 v{ver?.Major}.{ver?.Minor}.{ver?.Build}　·　赞助页不含任何追踪代码";
     }
 
     private static BitmapImage LoadFrom(string path)

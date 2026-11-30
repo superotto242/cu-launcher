@@ -5,13 +5,13 @@
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <object label="主片 A · 0–38s
-模组启动器 产品介绍（上）" drawaiMedia="1" drawaiMotion="1" motion="{&quot;version&quot;:1,&quot;prompt&quot;:&quot;&quot;,&quot;mode&quot;:&quot;scene&quot;,&quot;width&quot;:1280,&quot;height&quot;:720,&quot;fps&quot;:30,&quot;duration&quot;:12,&quot;results&quot;:[]}" id="n1">
+CUL启动器 产品介绍（上）" drawaiMedia="1" drawaiMotion="1" motion="{&quot;version&quot;:1,&quot;prompt&quot;:&quot;&quot;,&quot;mode&quot;:&quot;scene&quot;,&quot;width&quot;:1280,&quot;height&quot;:720,&quot;fps&quot;:30,&quot;duration&quot;:12,&quot;results&quot;:[]}" id="n1">
           <mxCell id="n1" style="shape=image;imageAspect=0;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20160%2090%22%3E%3Crect%20width%3D%22160%22%20height%3D%2290%22%20fill%3D%22%231f1f1f%22%2F%3E%3Ccircle%20cx%3D%2280%22%20cy%3D%2245%22%20r%3D%2220%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.92%22%2F%3E%3Cpath%20d%3D%22M74%2035%20L74%2055%20L94%2045%20Z%22%20fill%3D%22%231f1f1f%22%2F%3E%3C%2Fsvg%3E;" vertex="1" parent="1">
             <mxGeometry x="800" y="40" width="620" height="349" as="geometry" />
           </mxCell>
         </object>
         <object label="主片 B · 38–75s
-模组启动器 产品介绍（下）" drawaiMedia="1" drawaiMotion="1" motion="{&quot;version&quot;:1,&quot;prompt&quot;:&quot;&quot;,&quot;mode&quot;:&quot;scene&quot;,&quot;width&quot;:1280,&quot;height&quot;:720,&quot;fps&quot;:30,&quot;duration&quot;:12,&quot;results&quot;:[]}" id="n2">
+CUL启动器 产品介绍（下）" drawaiMedia="1" drawaiMotion="1" motion="{&quot;version&quot;:1,&quot;prompt&quot;:&quot;&quot;,&quot;mode&quot;:&quot;scene&quot;,&quot;width&quot;:1280,&quot;height&quot;:720,&quot;fps&quot;:30,&quot;duration&quot;:12,&quot;results&quot;:[]}" id="n2">
           <mxCell id="n2" style="shape=image;imageAspect=0;image=data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20160%2090%22%3E%3Crect%20width%3D%22160%22%20height%3D%2290%22%20fill%3D%22%231f1f1f%22%2F%3E%3Ccircle%20cx%3D%2280%22%20cy%3D%2245%22%20r%3D%2220%22%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.92%22%2F%3E%3Cpath%20d%3D%22M74%2035%20L74%2055%20L94%2045%20Z%22%20fill%3D%22%231f1f1f%22%2F%3E%3C%2Fsvg%3E;" vertex="1" parent="1">
             <mxGeometry x="800" y="640" width="620" height="349" as="geometry" />
           </mxCell>

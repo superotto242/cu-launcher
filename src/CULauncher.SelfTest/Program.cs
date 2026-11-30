@@ -57,7 +57,7 @@ internal static class Program
         var demo = ArgValue(args, "--demo") ?? @"D:\steam\steamapps\common\Casualties Unknown Demo";
         var realRoot = ArgValue(args, "--real") ?? @"D:\steam\steamapps\common\Casualties Unknown";
 
-        Console.WriteLine("未知伤亡启动器 · 自测");
+        Console.WriteLine("CUL启动器 · 自测");
         Console.WriteLine("Demo 样本：" + demo);
 
         if (!Directory.Exists(Path.Combine(demo, "BepInEx")))

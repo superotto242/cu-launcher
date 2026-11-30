@@ -10,7 +10,7 @@ Add-Type -Namespace W -Name U -MemberDefinition @'
 [StructLayout(LayoutKind.Sequential)] public struct RECT { public int Left, Top, Right, Bottom; }
 '@ -UsingNamespace System.Runtime.InteropServices 2>$null
 
-$proc = Get-Process | Where-Object { $_.ProcessName -eq '未知伤亡启动器' } | Select-Object -First 1
+$proc = Get-Process | Where-Object { $_.ProcessName -eq 'CUL启动器' } | Select-Object -First 1
 if (-not $proc) { Write-Output "no-process"; exit 1 }
 
 $AE = [System.Windows.Automation.AutomationElement]

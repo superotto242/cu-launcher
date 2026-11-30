@@ -1,4 +1,4 @@
-# 把「模组启动器」发到 GitHub（中文对照版）
+# 把「CUL启动器」发到 GitHub（中文对照版）
 
 > 这份文档是给你自己看的操作手册。GitHub 界面是英文的，所以每个要点的按钮我都标了
 > **英文 → 中文**，照着点就行。
@@ -10,9 +10,9 @@
 | 东西 | 放哪 | 为什么 |
 | --- | --- | --- |
 | 源代码（`src/`、`docs/`、`README.md`…） | **仓库（Repository）** | 别人能看到、能提 issue、能自己编译 |
-| 编译好的 `未知伤亡启动器 v1.1.2 (Win x64 免安装).zip` | **发行版（Release）** | 70 MB 的 exe 塞进代码历史会把仓库撑大，GitHub 也不建议这样做 |
+| 编译好的 `CUL启动器 v1.1.3 (Win x64 免安装).zip` | **发行版（Release）** | 70 MB 的 exe 塞进代码历史会把仓库撑大，GitHub 也不建议这样做 |
 
-仓库已经在本地建好了（`.git` 已存在，第一次提交是 `feat: 未知伤亡「模组启动器」v1.1.2`），
+仓库已经在本地建好了（`.git` 已存在，第一次提交是 `feat: 未知伤亡「CUL启动器」v1.1.3`），
 **还差一步：在 GitHub 上建个空仓库，然后推上去。**
 
 ---
@@ -52,10 +52,10 @@ https://github.com/你的用户名/cu-launcher.git
 
 ## 3. 把本地代码推上去
 
-在 `D:\SUPEROTTO\未知伤亡启动器相关` 里执行（把地址换成你自己的）：
+在 `D:\SUPEROTTO\CUL启动器相关` 里执行（把地址换成你自己的）：
 
 ```powershell
-cd "D:\SUPEROTTO\未知伤亡启动器相关"
+cd "D:\SUPEROTTO\CUL启动器相关"
 git remote add origin https://github.com/你的用户名/cu-launcher.git
 git branch -M main
 git push -u origin main
@@ -83,15 +83,15 @@ git push -u origin main
 
 | 字段 | 填什么 |
 | --- | --- |
-| **Choose a tag**（选择标签） | 输入 `v1.1.2` → 点 **Create new tag**（创建标签） |
-| **Release title**（标题） | `模组启动器 v1.1.2` |
+| **Choose a tag**（选择标签） | 输入 `v1.1.3` → 点 **Create new tag**（创建标签） |
+| **Release title**（标题） | `CUL启动器 v1.1.3` |
 | **Describe this release**（说明） | 贴下面的模板 |
-| **Attach binaries**（附件） | 把 `D:\SUPEROTTO\未知伤亡启动器 v1.1.2 (Win x64 免安装).zip` 拖进虚线框 |
+| **Attach binaries**（附件） | 把 `D:\SUPEROTTO\CUL启动器 v1.1.3 (Win x64 免安装).zip` 拖进虚线框 |
 
 说明模板（直接复制）：
 
 ```markdown
-Windows x64 免安装版：解压后双击「未知伤亡启动器.exe」，不需要装 .NET。
+Windows x64 免安装版：解压后双击「CUL启动器.exe」，不需要装 .NET。
 
 - 图形化开关模组，勾一下就从 plugins 移到 plugins_disabled
 - 拖入 zip 安装，冲突文件自动备份，语言包自动进 CasualtiesUnknown_Data\Lang
