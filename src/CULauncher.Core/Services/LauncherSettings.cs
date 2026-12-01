@@ -22,7 +22,23 @@ public sealed class LauncherSettings
     public string? LastInstanceId { get; set; }
     /// <summary>用户额外关注的 GitHub 仓库（owner/repo），用于"更新检测"和"仓库"页。</summary>
     public List<string> WatchedGitHubRepos { get; set; } = new();
+    /// <summary>在线模组搜索框的历史关键词（最近的在前，最多 8 条）。</summary>
+    public List<string> SearchHistory { get; set; } = new();
+    /// <summary>在线列表只看收藏。</summary>
+    public bool ShowFavoritesOnly { get; set; }
+    /// <summary>在线列表紧凑行高（48px）；关掉是舒适模式（66px）。</summary>
+    public bool CompactRows { get; set; }
     public int CacheMinutes { get; set; } = 30;
+
+    /// <summary>记一条搜索历史（去重、最近优先、最多 8 条）。</summary>
+    public void PushSearchHistory(string? keyword)
+    {
+        var kw = keyword?.Trim();
+        if (string.IsNullOrWhiteSpace(kw)) return;
+        SearchHistory.RemoveAll(x => string.Equals(x, kw, StringComparison.OrdinalIgnoreCase));
+        SearchHistory.Insert(0, kw);
+        if (SearchHistory.Count > 8) SearchHistory.RemoveRange(8, SearchHistory.Count - 8);
+    }
 
     private static readonly JsonSerializerOptions JsonOpts = new()
     {

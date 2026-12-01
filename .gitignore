@@ -26,3 +26,12 @@ video/_*.png
 *.bak
 .DS_Store
 Thumbs.db
+
+# 宣传物料与大图（发版走 Releases / 网盘，不进仓库）
+video/
+src/CULauncher/Assets/icon-*.png
+
+
+# 汉化工程（游戏原始素材，不随仓库分发）
+localization/
+

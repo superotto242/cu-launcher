@@ -278,6 +278,35 @@ internal static class Program
             }
             else Console.WriteLine("\n[SKIP] 在线安装测试（加 --online 开启）");
 
+            Section("本地索引：认得出装了什么（已安装标记的基础）");
+            {
+                var index = LocalIndex.Build(inst, store);
+                Console.WriteLine($"  扫描到 {index.Count} 个条目");
+                Check(index.Count > 0, "本地索引不是空的");
+
+                var installed = index.All.FirstOrDefault();
+                if (installed is not null)
+                {
+                    var byName = index.ByName(installed.Name);
+                    Check(byName is not null, "按名字能匹配回自己：" + installed.Name);
+
+                    var hit = index.Match(new OnlineMod
+                    {
+                        Key = "nexus:0",
+                        SourceType = ModSourceType.Nexus,
+                        NexusModId = "0",
+                        Name = installed.Name!,
+                        Version = "99.0",
+                        PageUrl = "https://example.invalid",
+                    });
+                    Check(hit.Info is not null && !hit.Exact, "名字对得上、但没有 Nexus 身份时只算「可能已安装」");
+                    Check(hit.HasUpdate, "线上版本 99.0 比本地新，判定为可更新");
+                }
+
+                Check(LocalIndex.Normalize("KrokMP Chinese-Supplement v1.0") == "krokmpchinesesupplementv10",
+                    "名字归一化去掉了空格/连字符");
+            }
+
             Section("真实本体只读检查");
             if (Directory.Exists(realRoot))
             {

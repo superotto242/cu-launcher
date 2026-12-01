@@ -15,10 +15,24 @@ namespace CULauncher.Views;
 public partial class RepositoryView : UserControl
 {
     private const int PageSize = 26;
+    private const int PageSizeCompact = 32;
 
     private readonly ObservableCollection<ModCard> _rows = new();
+    /// <summary>当前查询拉回来的全部条目（_rows 是它经过过滤后的投影）。</summary>
+    private readonly List<OnlineMod> _all = new();
     private readonly Dictionary<string, BitmapImage?> _thumbs = new(StringComparer.OrdinalIgnoreCase);
     private static readonly HttpClient ImgHttp = new() { Timeout = TimeSpan.FromSeconds(20) };
+    private static readonly string ThumbCacheDir = Path.Combine(AppPaths.DataDir, "cache", "thumbs");
+
+    private readonly FavoritesStore _fav = FavoritesStore.Current;
+    private readonly Queue<string> _installQueue = new();
+
+    private LocalIndex _local = LocalIndex.Empty;
+    private bool _favOnly;
+    private bool _updatableOnly;
+    private bool _compactRows;
+    private string _author = "";
+    private bool _queueRunning;
 
     private GitHubAsset? _ghAsset;
     private string? _ghSlug;
@@ -44,17 +58,43 @@ public partial class RepositoryView : UserControl
         CmbNexusWindow.SelectedIndex = 0;
         ChkTranslate.IsChecked = LauncherState.Settings.TranslateOnlineMods;
         ChkAdult.IsChecked = LauncherState.Settings.ShowNsfwMods;
+
+        _favOnly = LauncherState.Settings.ShowFavoritesOnly;
+        _compactRows = LauncherState.Settings.CompactRows;
+        ChkFav.IsChecked = _favOnly;
+        BtnDensity.Content = _compactRows ? "舒适" : "紧凑";
+        UpdateFavUi();
+
         ListNexus.ItemsSource = _rows;
         Loaded += OnLoaded;
+        PreviewKeyDown += OnPreviewKeyDown;
         LauncherState.InstanceChanged += OnInstanceChanged;
-        Unloaded += (_, _) => LauncherState.InstanceChanged -= OnInstanceChanged;
+        LauncherState.DataChanged += OnDataChanged;
+        Unloaded += (_, _) =>
+        {
+            LauncherState.InstanceChanged -= OnInstanceChanged;
+            LauncherState.DataChanged -= OnDataChanged;
+        };
     }
+
+    /// <summary>别处（模组管理页）装了/卸了模组后，这边也把徽标刷新一下。</summary>
+    private void OnDataChanged() => Dispatcher.BeginInvoke(new Action(() =>
+    {
+        _ = RefreshLocalAsync().ContinueWith(_ => Dispatcher.Invoke(() =>
+        {
+            ApplyBadges();
+            UpdateCount();
+        }));
+    }));
 
     private void OnInstanceChanged() => Dispatcher.Invoke(RefreshNexusKeyState);
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
         RefreshNexusKeyState();
+        UpdateFavUi();
+        // 先建立「本地装了什么」的索引，列表一出来就能带徽标
+        try { await RefreshLocalAsync(); } catch { }
         // 先拉列表，再初始化浏览器——WebView2 第一次初始化要几秒，别让它挡住数据
         if (_rows.Count == 0 && LauncherState.Settings.NexusApiKey?.Length > 0)
         {
@@ -83,17 +123,68 @@ public partial class RepositoryView : UserControl
         public string? SummaryZh { get; set; }
         public BitmapImage? Thumb { get; set; }
 
+        // ---- 已安装 / 收藏 状态 ----
+        public LocalMatch Match { get; set; } = new();
+        public bool IsFavorite { get; set; }
+        public bool Compact { get; set; }
+
         public string Title => string.IsNullOrWhiteSpace(NameZh) ? Mod.Name : NameZh!;
         public string Sub => TextCleanup.OneLine(string.IsNullOrWhiteSpace(SummaryZh) ? Mod.Summary : SummaryZh);
         public string Stats => Mod.StatsText;
 
+        public double RowHeight => Compact ? 48 : 66;
+        public Visibility SubVisibility => Compact ? Visibility.Collapsed : Visibility.Visible;
+
+        public string StarGlyph => IsFavorite ? "★" : "☆";
+        public Brush StarBrush => IsFavorite
+            ? new SolidColorBrush(Color.FromRgb(0xFF, 0x7A, 0x45))
+            : new SolidColorBrush(Color.FromRgb(0x98, 0xA1, 0xB2));
+
+        /// <summary>徽标文案：已安装 / 已安装 · → v1.5 / 可能已安装。</summary>
+        public string BadgeText
+        {
+            get
+            {
+                if (Match.Info is null) return "";
+                if (Match.HasUpdate) return $"已安装 · → {Match.LatestVersion}";
+                return Match.Exact ? "已安装" : "可能已安装";
+            }
+        }
+
+        public Visibility BadgeVisibility =>
+            Match.Info is null ? Visibility.Collapsed : Visibility.Visible;
+
+        public Brush BadgeDot => Match.HasUpdate
+            ? new SolidColorBrush(Color.FromRgb(0xFF, 0x7A, 0x45))
+            : Match.Exact
+                ? new SolidColorBrush(Color.FromRgb(0x45, 0xB9, 0x7C))
+                : new SolidColorBrush(Color.FromRgb(0x6C, 0x74, 0x84));
+
+        public Brush BadgeFg => Match.HasUpdate
+            ? new SolidColorBrush(Color.FromRgb(0xFF, 0x95, 0x69))
+            : Match.Exact
+                ? new SolidColorBrush(Color.FromRgb(0x6E, 0xD3, 0xA0))
+                : new SolidColorBrush(Color.FromRgb(0x98, 0xA1, 0xB2));
+
+        public Brush BadgeBg => Match.HasUpdate
+            ? new SolidColorBrush(Color.FromArgb(0x33, 0xFF, 0x7A, 0x45))
+            : Match.Exact
+                ? new SolidColorBrush(Color.FromArgb(0x22, 0x45, 0xB9, 0x7C))
+                : new SolidColorBrush(Color.FromArgb(0x22, 0x98, 0xA1, 0xB2));
+
         public event PropertyChangedEventHandler? PropertyChanged;
+
         public void Raise()
         {
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Title)));
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Sub)));
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Stats)));
-            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Thumb)));
+            foreach (var name in new[]
+                     {
+                         nameof(Title), nameof(Sub), nameof(Stats), nameof(Thumb), nameof(RowHeight),
+                         nameof(SubVisibility), nameof(StarGlyph), nameof(StarBrush), nameof(BadgeText),
+                         nameof(BadgeVisibility), nameof(BadgeDot), nameof(BadgeFg), nameof(BadgeBg),
+                     })
+            {
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+            }
         }
     }
 
@@ -117,37 +208,34 @@ public partial class RepositoryView : UserControl
         BtnMore.IsEnabled = false;
         BtnNexusLoad.Content = append ? "刷新" : "加载中…";
         var from = append ? _offset : 0;
+        var pageSize = _compactRows ? PageSizeCompact : PageSize;
         TxtStatus.Text = append ? "正在加载更多…" : "正在向 Nexus 查询…";
 
         try
         {
             using var gql = new NexusGqlClient(key);
             var progress = new Progress<string>(s => TxtStatus.Text = s);
-            var page = await gql.GetModsAsync(_keyword, _sort, _window, ChkAdult.IsChecked == true, from, PageSize, progress);
+            var page = await gql.GetModsAsync(_keyword, _sort, _window, ChkAdult.IsChecked == true, from, pageSize,
+                progress, author: _author);
 
             if (!append)
             {
-                _rows.Clear();
+                _all.Clear();
                 _offset = 0;
                 _total = 0;
                 ListNexus.SelectedItem = null;
             }
 
             _total = page.TotalCount;
-            foreach (var m in page.Mods)
-            {
-                var card = new ModCard { Mod = m };
-                if (_thumbs.TryGetValue(m.ImageUrl ?? "", out var t)) card.Thumb = t;
-                _rows.Add(card);
-            }
+            _all.AddRange(page.Mods);
             _offset = from + page.Mods.Count;
             _hasMore = page.Mods.Count > 0 && _offset < _total;
 
+            await RefreshLocalAsync();
+            RebuildRows();
             UpdateCount();
             UpdateMore();
             UpdateEmptyHint();
-
-            if (_rows.Count > 0 && ListNexus.SelectedItem is null) ListNexus.SelectedIndex = 0;
 
             TxtStatus.Text = _rows.Count == 0
                 ? "没有结果"
@@ -198,9 +286,13 @@ public partial class RepositoryView : UserControl
             _ => "",
         };
         var kwText = _keyword.Length > 0 ? $"，关键词「{_keyword}」" : "";
+        var authorText = _author.Length > 0 ? $"，作者含「{_author}」" : "";
+        var installed = CountInstalled();
+        var installedText = installed > 0 ? $"，其中 {installed} 个已装" : "";
+        var favText = _fav.Count > 0 ? $"，收藏 {_fav.Count} 个" : "";
         TxtNexusCount.Text = _total == 0
-            ? $"没有匹配的模组{kwText}。换个关键词，或把时间范围放宽 / 勾上「显示 NSFW」。"
-            : $"共 {_total} 个模组{kwText}（{sortText}{winText}），已显示 {_rows.Count} 个。";
+            ? $"没有匹配的模组{kwText}{authorText}。换个关键词，或把时间范围放宽 / 勾上「显示 NSFW」。"
+            : $"共 {_total} 个模组{kwText}{authorText}（{sortText}{winText}），已显示 {_rows.Count} 个{installedText}{favText}。";
     }
 
     private void UpdateMore() => BtnMore.Visibility = _hasMore ? Visibility.Visible : Visibility.Collapsed;
@@ -209,6 +301,16 @@ public partial class RepositoryView : UserControl
     {
         if (_rows.Count > 0) { TxtNexusEmpty.Visibility = Visibility.Collapsed; return; }
         TxtNexusEmpty.Visibility = Visibility.Visible;
+        if (_favOnly && _fav.Count > 0)
+        {
+            TxtNexusEmpty.Text = "这一页里没有你收藏的模组。取消「只看收藏」，或者往下翻更多页。";
+            return;
+        }
+        if (_updatableOnly)
+        {
+            TxtNexusEmpty.Text = "没有可更新的模组。全部是最新的，或者本地还没装过它们。";
+            return;
+        }
         TxtNexusEmpty.Text = LauncherState.Settings.NexusApiKey?.Length > 0
             ? "还没有数据。点「刷新」拉一次 Nexus 列表。"
             : "还没有 API Key。可以在「设置」里填一个（免费），或者用「内置浏览器」自己逛。";
@@ -220,10 +322,25 @@ public partial class RepositoryView : UserControl
         {
             var url = card.Mod.ImageUrl;
             if (string.IsNullOrWhiteSpace(url)) continue;
-            if (_thumbs.ContainsKey(url)) { card.Thumb = _thumbs[url]; card.Raise(); continue; }
+            if (_thumbs.TryGetValue(url, out var known)) { card.Thumb = known; card.Raise(); continue; }
             try
             {
-                var bytes = await ImgHttp.GetByteArrayAsync(url);
+                var cacheFile = Path.Combine(ThumbCacheDir, ThumbKey(url) + ".img");
+                byte[] bytes;
+                if (File.Exists(cacheFile))
+                {
+                    bytes = await File.ReadAllBytesAsync(cacheFile);
+                }
+                else
+                {
+                    bytes = await ImgHttp.GetByteArrayAsync(url);
+                    try
+                    {
+                        Directory.CreateDirectory(ThumbCacheDir);
+                        await File.WriteAllBytesAsync(cacheFile, bytes);
+                    }
+                    catch { }
+                }
                 var bmp = MakeBitmap(bytes, 128);
                 _thumbs[url] = bmp;
                 card.Thumb = bmp;
@@ -231,6 +348,12 @@ public partial class RepositoryView : UserControl
             }
             catch { _thumbs[url] = null; }
         }
+    }
+
+    private static string ThumbKey(string url)
+    {
+        var hash = System.Security.Cryptography.SHA1.HashData(System.Text.Encoding.UTF8.GetBytes(url));
+        return Convert.ToHexString(hash)[..20].ToLowerInvariant();
     }
 
     private static BitmapImage? MakeBitmap(byte[] bytes, int decodeWidth)
@@ -249,7 +372,68 @@ public partial class RepositoryView : UserControl
         catch { return null; }
     }
 
-    // ---------- 工具栏 ----------
+    // ---------- 过滤 / 本地索引 ----------
+
+    /// <summary>重建 _rows：套用「只看收藏 / 只看可更新」并刷新已安装徽标。</summary>
+    private void RebuildRows()
+    {
+        var selectedKey = SelectedCard?.Mod.Key;
+        _rows.Clear();
+        foreach (var m in _all)
+        {
+            var isFav = _fav.Contains(m.Key);
+            if (_favOnly && !isFav) continue;
+            var match = _local.Match(m);
+            if (_updatableOnly && !(match.Exact && match.HasUpdate)) continue;
+
+            var card = new ModCard
+            {
+                Mod = m,
+                Match = match,
+                IsFavorite = isFav,
+                Compact = _compactRows,
+            };
+            if (!string.IsNullOrWhiteSpace(m.ImageUrl) && _thumbs.TryGetValue(m.ImageUrl!, out var t)) card.Thumb = t;
+            _rows.Add(card);
+        }
+
+        if (selectedKey is not null)
+            ListNexus.SelectedItem = _rows.FirstOrDefault(r => r.Mod.Key == selectedKey);
+        if (ListNexus.SelectedItem is null && _rows.Count > 0) ListNexus.SelectedIndex = 0;
+    }
+
+    /// <summary>重建本地已装索引（扫描 + 读安装记录）。游戏里装了/卸了之后调一次。</summary>
+    private async Task RefreshLocalAsync()
+    {
+        var inst = LauncherState.Instance;
+        var mgr = LauncherState.Manager;
+        if (inst is null || mgr is null) { _local = LocalIndex.Empty; return; }
+        _local = await Task.Run(() => LocalIndex.Build(inst, mgr.Store));
+    }
+
+    /// <summary>只重画徽标与星标（不用重新拉列表）。</summary>
+    private void ApplyBadges()
+    {
+        foreach (var card in _rows)
+        {
+            card.Match = _local.Match(card.Mod);
+            card.IsFavorite = _fav.Contains(card.Mod.Key);
+            card.Compact = _compactRows;
+            card.Raise();
+        }
+    }
+
+    private int CountInstalled() => _all.Count(m => _local.Match(m).Exact);
+
+    private void UpdateFavUi()
+    {
+        ChkFav.Content = _fav.Count > 0 ? $"只看收藏（{_fav.Count}）" : "只看收藏";
+        if (SelectedCard is not null && BtnFav is not null)
+            BtnFav.Content = _fav.Contains(SelectedCard.Mod.Key) ? "★ 已收藏" : "☆ 收藏";
+    }
+
+    private void RebuildAll() => RebuildRows();
+
 
     private void BtnNexusLoad_Click(object sender, RoutedEventArgs e) => _ = LoadAsync(append: false);
 
@@ -266,6 +450,11 @@ public partial class RepositoryView : UserControl
     private void DoSearch()
     {
         var kw = (TxtNexusFilter.Text ?? "").Trim();
+        if (kw.Length > 0)
+        {
+            LauncherState.Settings.PushSearchHistory(kw);
+            LauncherState.Settings.Save();
+        }
         if (kw == _keyword) { _ = LoadAsync(append: false); return; }
         _keyword = kw;
         _ = LoadAsync(append: false);
@@ -355,6 +544,283 @@ public partial class RepositoryView : UserControl
         if (run == _translateRun) TxtStatus.Text = $"翻译完成（{todo.Count} 条，以后命中缓存）";
     }
 
+    // ---------- 收藏 / 过滤 / 快捷键 ----------
+
+    private void ChkFav_Changed(object sender, RoutedEventArgs e)
+    {
+        _favOnly = ChkFav.IsChecked == true;
+        LauncherState.Settings.ShowFavoritesOnly = _favOnly;
+        LauncherState.Settings.Save();
+        RebuildRows();
+        UpdateCount();
+        UpdateEmptyHint();
+    }
+
+    private void ChkUpdatable_Changed(object sender, RoutedEventArgs e)
+    {
+        _updatableOnly = ChkUpdatable.IsChecked == true;
+        RebuildRows();
+        UpdateCount();
+        UpdateEmptyHint();
+        TxtStatus.Text = _updatableOnly
+            ? $"只看可更新：{_rows.Count} 个（已经是新版本的不列出来）"
+            : "已关闭「只看可更新」";
+    }
+
+    private void BtnDensity_Click(object sender, RoutedEventArgs e)
+    {
+        _compactRows = !_compactRows;
+        LauncherState.Settings.CompactRows = _compactRows;
+        LauncherState.Settings.Save();
+        BtnDensity.Content = _compactRows ? "舒适" : "紧凑";
+        foreach (var card in _rows) { card.Compact = _compactRows; card.Raise(); }
+    }
+
+    private void BtnHistory_Click(object sender, RoutedEventArgs e)
+    {
+        var history = LauncherState.Settings.SearchHistory;
+        if (history.Count == 0)
+        {
+            TxtStatus.Text = "还没有搜索历史。";
+            return;
+        }
+        var menu = new ContextMenu { Style = (Style)FindResource("DarkMenu") };
+        foreach (var kw in history)
+        {
+            var item = new MenuItem { Header = kw };
+            item.Click += (_, _) =>
+            {
+                TxtNexusFilter.Text = kw;
+                DoSearch();
+            };
+            menu.Items.Add(item);
+        }
+        menu.Items.Add(new Separator());
+        var clear = new MenuItem { Header = "清空历史" };
+        clear.Click += (_, _) =>
+        {
+            history.Clear();
+            LauncherState.Settings.Save();
+            TxtStatus.Text = "搜索历史已清空。";
+        };
+        menu.Items.Add(clear);
+        menu.PlacementTarget = BtnHistory;
+        menu.IsOpen = true;
+    }
+
+    private void TxtAuthor_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            _author = (TxtAuthor.Text ?? "").Trim();
+            _ = LoadAsync(append: false);
+        }
+        else if (e.Key == Key.Escape)
+        {
+            TxtAuthor.Text = "";
+            if (_author.Length > 0) { _author = ""; _ = LoadAsync(append: false); }
+        }
+    }
+
+    private void BtnAuthorClear_Click(object sender, RoutedEventArgs e)
+    {
+        TxtAuthor.Text = "";
+        if (_author.Length == 0) return;
+        _author = "";
+        _ = LoadAsync(append: false);
+    }
+
+    private void OnPreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        // 输入框里打字时不要抢键
+        if (Keyboard.FocusedElement is TextBox && e.Key != Key.Escape) return;
+
+        switch (e.Key)
+        {
+            case Key.F when Keyboard.Modifiers == ModifierKeys.Control:
+                TxtNexusFilter.Focus();
+                TxtNexusFilter.SelectAll();
+                e.Handled = true;
+                break;
+            case Key.Escape when Keyboard.FocusedElement is TextBox:
+                TxtNexusFilter.Text = "";
+                if (_keyword.Length > 0) DoSearch();
+                e.Handled = true;
+                break;
+            case Key.Enter when SelectedCard is not null:
+                if (SelectedCard.Mod.PageUrl is { Length: > 0 } url) NavigateTo(url);
+                e.Handled = true;
+                break;
+            case Key.Space when SelectedCard is not null:
+                ToggleFavorite(SelectedCard);
+                e.Handled = true;
+                break;
+        }
+    }
+
+    private void ToggleFavorite(ModCard? card)
+    {
+        if (card is null) return;
+        var added = _fav.Toggle(card.Mod);
+        card.IsFavorite = added;
+        card.Raise();
+        UpdateFavUi();
+        if (_favOnly) RebuildRows();
+        TxtStatus.Text = added ? $"已收藏：{card.Mod.Name}" : $"已取消收藏：{card.Mod.Name}";
+    }
+
+    private void RowStar_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement fe && fe.Tag is ModCard card)
+        {
+            ToggleFavorite(card);
+            e.Handled = true;
+        }
+    }
+
+    private void BtnFav_Click(object sender, RoutedEventArgs e) => ToggleFavorite(SelectedCard);
+
+    private void BtnOpenLocal_Click(object sender, RoutedEventArgs e)
+    {
+        var info = SelectedCard?.Match.Info;
+        if (info is null) { TxtStatus.Text = "这个模组还没装。"; return; }
+        var inst = LauncherState.Instance;
+        if (inst is null) return;
+        var full = Path.Combine(info.Enabled ? inst.PluginsDir : inst.DisabledDir, info.RelPath);
+        var target = File.Exists(full) ? Path.GetDirectoryName(full) : full;
+        if (!string.IsNullOrWhiteSpace(target) && Directory.Exists(target)) ModManager.OpenFolder(target!);
+        else TxtStatus.Text = "本地路径找不到了：" + full;
+    }
+
+    /// <summary>把本地那个「可能已安装」的条目手动绑到这个 Nexus 模组上，以后就认得住了。</summary>
+    private void BtnLinkNexus_Click(object sender, RoutedEventArgs e)
+    {
+        var card = SelectedCard;
+        var info = card?.Match.Info;
+        if (card is null || info is null) { TxtStatus.Text = "先选中一个本地已装的模组。"; return; }
+        var mgr = LauncherState.Manager;
+        if (mgr is null) return;
+
+        var input = PromptWindow.Ask("关联到 Nexus 模组",
+            $"把本地的「{info.Name}」关联到在线条目「{card.Mod.Name}」？\n\n" +
+            $"将写入 Nexus mod id：{card.Mod.NexusModId ?? "（无）"}\n以后更新检测就能对上号了。",
+            card.Mod.NexusModId ?? "", Window.GetWindow(this));
+        if (input is null) return;
+
+        var rec = mgr.Store.GetRecord(info.RelPath) ?? new ModRecord();
+        rec.Source = new ModSource
+        {
+            Type = ModSourceType.Nexus,
+            NexusModId = long.TryParse(input.Trim(), out var id) ? id : null,
+            Url = card.Mod.PageUrl,
+            Note = "手动关联",
+        };
+        rec.DisplayName = info.Name;
+        mgr.Store.SetRecord(info.RelPath, rec);
+        mgr.Store.Save();
+        _ = RefreshLocalAsync().ContinueWith(_ => Dispatcher.Invoke(() =>
+        {
+            ApplyBadges();
+            UpdateCount();
+            TxtStatus.Text = $"已关联：{info.Name} → {card.Mod.Name}";
+        }));
+    }
+
+    // ---------- 右键菜单 ----------
+
+    private void MenuOpen_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedNexus?.PageUrl is { Length: > 0 } url) NavigateTo(url);
+    }
+
+    private void MenuExternal_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedNexus?.PageUrl is { Length: > 0 } url) ModManager.OpenUrl(url);
+    }
+
+    private void MenuCopyLink_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedNexus?.PageUrl is { Length: > 0 } url)
+        {
+            Clipboard.SetText(url);
+            TxtStatus.Text = "链接已复制：" + url;
+        }
+    }
+
+    private void MenuFav_Click(object sender, RoutedEventArgs e) => ToggleFavorite(SelectedCard);
+
+    private void MenuLocal_Click(object sender, RoutedEventArgs e) => BtnOpenLocal_Click(sender, e);
+
+    private void MenuLink_Click(object sender, RoutedEventArgs e) => BtnLinkNexus_Click(sender, e);
+
+    // ---------- 收藏夹批量体检 ----------
+
+    private async void BtnFavBatch_Click(object sender, RoutedEventArgs e)
+    {
+        if (_fav.Count == 0) { TxtStatus.Text = "收藏夹是空的，先收藏几个再来。"; return; }
+        if (LauncherState.Settings.NexusApiKey?.Length is not > 0)
+        {
+            MessageBox.Show("批量检查要走 Nexus API，先去「设置」里填 Key。", "需要 API Key",
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        await RefreshLocalAsync();
+        var stubs = new List<ModEntry>();
+        var favByKey = new Dictionary<string, FavoriteItem>(StringComparer.OrdinalIgnoreCase);
+        foreach (var fav in _fav.Items)
+        {
+            if (fav.NexusModId is not { } id) continue;
+            var info = _local.ByNexusId(id.ToString());
+            if (info is null) continue; // 没装的不用检查更新
+            stubs.Add(new ModEntry
+            {
+                RelPath = fav.Key,
+                DisplayName = fav.Name,
+                Version = info.Version,
+                Source = new ModSource { Type = ModSourceType.Nexus, NexusModId = id, Url = fav.Url },
+            });
+            favByKey[fav.Key] = fav;
+        }
+
+        if (stubs.Count == 0)
+        {
+            TxtStatus.Text = "收藏夹里没有「已安装的 Nexus 模组」，没什么可查的。";
+            return;
+        }
+
+        BarNexus.Visibility = Visibility.Visible;
+        try
+        {
+            TxtStatus.Text = $"正在体检 {stubs.Count} 个已装的收藏…";
+            var checker = new UpdateChecker(LauncherState.CreateNexus(), LauncherState.CreateGitHub());
+            var result = await checker.CheckAsync(stubs, new Progress<string>(s => TxtStatus.Text = s));
+
+            var upd = result.Updates.Where(u => u.IsNewer).ToList();
+            if (upd.Count == 0)
+            {
+                TxtStatus.Text = $"体检完成：{stubs.Count} 个收藏都是最新版本。";
+                MessageBox.Show($"收藏夹里 {stubs.Count} 个已安装的模组都是最新版本。", "收藏夹体检",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            else
+            {
+                var lines = upd.Select(u => $"· {u.Name}：{u.CurrentVersion} → {u.LatestVersion}").ToList();
+                TxtStatus.Text = $"体检完成：{upd.Count} 个可以更新。";
+                MessageBox.Show($"有 {upd.Count} 个能更新：\n\n{string.Join("\n", lines)}\n\n" +
+                                "点「只看可更新」就能把它们筛出来。",
+                    "收藏夹体检", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            ApplyBadges();
+            UpdateCount();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("检查失败：" + ex.Message, "收藏夹体检", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+        finally { BarNexus.Visibility = Visibility.Collapsed; }
+    }
+
     private ModCard? SelectedCard => ListNexus.SelectedItem as ModCard;
     private OnlineMod? SelectedNexus => SelectedCard?.Mod;
 
@@ -368,9 +834,13 @@ public partial class RepositoryView : UserControl
             TxtDetailName.Text = "选中左边一个模组";
             TxtDetailNameZh.Text = "";
             TxtDetailStats.Text = "";
+            TxtDetailLocal.Text = "";
             TxtDetailSummary.Text = "";
             TxtDetailSummaryZh.Text = "";
             ImgDetail.Source = null;
+            BtnOpenLocal.Visibility = Visibility.Collapsed;
+            BtnLinkNexus.Visibility = Visibility.Collapsed;
+            BtnNexusOpen.Content = "在内置浏览器打开";
             return;
         }
         var m = card.Mod;
@@ -380,6 +850,40 @@ public partial class RepositoryView : UserControl
         TxtDetailSummary.Text = TextCleanup.StripBbCode(m.Summary);
         TxtDetailSummaryZh.Text = card.SummaryZh ?? "";
         ImgDetail.Source = card.Thumb ?? await LoadBigImageAsync(m.ImageUrl);
+
+        // 本地状态：已装哪个版本 / 线上哪个版本
+        var match = card.Match;
+        if (match.Info is null)
+        {
+            TxtDetailLocal.Text = "本地：未安装";
+            TxtDetailLocal.Foreground = (Brush)FindResource("DimTextBrush");
+            BtnNexusOpen.Content = "在内置浏览器打开";
+            BtnOpenLocal.Visibility = Visibility.Collapsed;
+            BtnLinkNexus.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            var localV = string.IsNullOrWhiteSpace(match.Info.Version) ? "版本未知" : "v" + match.Info.Version;
+            if (match.HasUpdate)
+            {
+                TxtDetailLocal.Text = $"本地：{localV}（{match.Info.Name}）　→　线上：v{m.Version}，可以更新";
+                TxtDetailLocal.Foreground = (Brush)FindResource("AccentBrush");
+            }
+            else if (match.Exact)
+            {
+                TxtDetailLocal.Text = $"本地：{localV}（{match.Info.Name}）　·　已是最新";
+                TxtDetailLocal.Foreground = (Brush)FindResource("SuccessBrush");
+            }
+            else
+            {
+                TxtDetailLocal.Text = $"可能已安装：{match.Info.Name}（{localV}，名字对得上，没绑定 Nexus id）";
+                TxtDetailLocal.Foreground = (Brush)FindResource("WarnBrush");
+            }
+            BtnNexusOpen.Content = match.Exact ? "已安装 · 查看详情" : "在内置浏览器打开";
+            BtnOpenLocal.Visibility = Visibility.Visible;
+            BtnLinkNexus.Visibility = match.Exact ? Visibility.Collapsed : Visibility.Visible;
+        }
+        UpdateFavUi();
 
         if (ChkTranslate.IsChecked == true) await TranslateDetailAsync();
     }
@@ -534,11 +1038,14 @@ public partial class RepositoryView : UserControl
                 target = Path.Combine(dir, $"{stem}_{++_downloadSeq}{ext}");
             }
             e.ResultFilePath = target;
+
+            // 记下"这一下是从哪个模组页点的下载"，装完就能把来源写上，之后列表才认得出是已安装
+            var source = DescribeCurrentPage();
             var op = e.DownloadOperation;
             op.StateChanged += (_, _) =>
             {
                 if (op.State != CoreWebView2DownloadState.Completed) return;
-                Dispatcher.BeginInvoke(new Action(() => PromptInstallDownloaded(target)));
+                Dispatcher.BeginInvoke(new Action(() => PromptInstallDownloaded(target, source)));
             };
             Dispatcher.BeginInvoke(new Action(() => TxtStatus.Text = "开始下载 → " + target));
         }
@@ -548,18 +1055,71 @@ public partial class RepositoryView : UserControl
         }
     }
 
-    private async void PromptInstallDownloaded(string path)
+    /// <summary>从当前网页地址认出 Nexus 模组（/scavprototype/mods/1234… → 1234）。</summary>
+    private ModSource? DescribeCurrentPage()
+    {
+        try
+        {
+            var url = Web.CoreWebView2?.Source;
+            if (string.IsNullOrWhiteSpace(url)) return null;
+            var m = System.Text.RegularExpressions.Regex.Match(url,
+                @"nexusmods\.com/([^/]+)/mods/(\d+)", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (m.Success && long.TryParse(m.Groups[2].Value, out var id))
+            {
+                return new ModSource
+                {
+                    Type = ModSourceType.Nexus,
+                    NexusModId = id,
+                    Url = $"https://www.nexusmods.com/{m.Groups[1].Value}/mods/{id}",
+                };
+            }
+        }
+        catch { }
+        return null;
+    }
+
+    private async void PromptInstallDownloaded(string path, ModSource? source)
     {
         var name = Path.GetFileName(path);
         TxtStatus.Text = "下载完成：" + name;
         if (!File.Exists(path)) return;
-        var r = MessageBox.Show($"下载完成：{name}\n\n要现在安装到游戏里吗？", "安装下载的模组",
+
+        var queueHint = _installQueue.Count > 0 ? $"\n\n（队列里还有 {_installQueue.Count} 个排着）" : "";
+        var r = MessageBox.Show($"下载完成：{name}\n\n要现在安装到游戏里吗？{queueHint}", "安装下载的模组",
             MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (r != MessageBoxResult.Yes) return;
-        await InstallFileAsync(path);
+
+        _installQueue.Enqueue(path);
+        _pendingSources[path] = source;
+        if (_queueRunning) { TxtStatus.Text = $"已加入安装队列（还有 {_installQueue.Count} 个）"; return; }
+        await RunInstallQueueAsync();
     }
 
-    private async Task InstallFileAsync(string path)
+    private readonly Dictionary<string, ModSource?> _pendingSources = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>串行处理安装队列：一次只装一个，装完再下一个，避免同时改 plugins 目录。</summary>
+    private async Task RunInstallQueueAsync()
+    {
+        _queueRunning = true;
+        try
+        {
+            while (_installQueue.Count > 0)
+            {
+                var path = _installQueue.Dequeue();
+                _pendingSources.TryGetValue(path, out var source);
+                var left = _installQueue.Count;
+                TxtStatus.Text = left > 0 ? $"正在安装 {Path.GetFileName(path)}（后面还有 {left} 个）" : $"正在安装 {Path.GetFileName(path)}";
+                await InstallFileAsync(path, source);
+            }
+        }
+        finally
+        {
+            _queueRunning = false;
+            _pendingSources.Clear();
+        }
+    }
+
+    private async Task InstallFileAsync(string path, ModSource? source = null)
     {
         var inst = LauncherState.Instance;
         var mgr = LauncherState.Manager;
@@ -576,7 +1136,7 @@ public partial class RepositoryView : UserControl
         BarNexus.Visibility = Visibility.Visible;
         try
         {
-            var result = await Task.Run(() => new ModInstaller(inst, mgr.Store).Install(path));
+            var result = await Task.Run(() => new ModInstaller(inst, mgr.Store).Install(path, source));
             var lines = new List<string>();
             lines.AddRange(result.Items.Select(i => "✓ " + i.Name + (!string.IsNullOrEmpty(i.Version) ? " " + i.Version : "")));
             lines.AddRange(result.Warnings.Select(w => "! " + w));
@@ -584,6 +1144,11 @@ public partial class RepositoryView : UserControl
             if (lines.Count == 0) lines.Add(result.Summary);
             MessageBox.Show(string.Join("\n", lines), "安装模组", MessageBoxButton.OK, MessageBoxImage.Information);
             LauncherState.NotifyDataChanged();
+
+            // 装完立刻刷新徽标：不用重新拉列表就能看到「已安装」
+            await RefreshLocalAsync();
+            ApplyBadges();
+            UpdateCount();
         }
         catch (Exception ex)
         {

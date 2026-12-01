@@ -166,7 +166,7 @@
                         <TextBlock x:Name="TxtStatus" VerticalAlignment="Center" FontSize="11.5"
                                    Foreground="{StaticResource DimTextBrush}">就绪</TextBlock>
                         <TextBlock x:Name="TxtVersion" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                   FontSize="11.5" Foreground="{StaticResource DimTextBrush}">v1.1.3</TextBlock>
+                                   FontSize="11.5" Foreground="{StaticResource DimTextBrush}">v1.2.0</TextBlock>
                     </Grid>
                 </Border>
             </Grid>

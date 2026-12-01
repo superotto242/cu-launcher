@@ -89,20 +89,22 @@ public sealed class NexusGqlClient : IDisposable
         int offset = 0,
         int count = 26,
         IProgress<string>? progress = null,
-        CancellationToken ct = default)
+        CancellationToken ct = default,
+        string? author = null)
     {
         if (!HasKey) throw new NexusApiException(401, "没有配置 Nexus API Key。");
         count = Math.Clamp(count, 1, MaxPageSize);
         if (offset < 0) offset = 0;
 
         var kw = (query ?? "").Trim();
-        var page = await RunAsync(kw, sort, window, includeAdult, offset, count, ct).ConfigureAwait(false);
+        var who = (author ?? "").Trim();
+        var page = await RunAsync(kw, sort, window, includeAdult, offset, count, ct, author: who).ConfigureAwait(false);
 
         // 标题里没有，再去简介里找一次（只在第一页、且确实有关键词时）
         if (kw.Length > 0 && page.TotalCount == 0 && offset == 0)
         {
             progress?.Report("标题里没找到，正在搜索简介…");
-            var body = await RunAsync(kw, sort, window, includeAdult, offset, count, ct, searchDescription: true)
+            var body = await RunAsync(kw, sort, window, includeAdult, offset, count, ct, searchDescription: true, author: who)
                 .ConfigureAwait(false);
             if (body.TotalCount > 0) return body;
         }
@@ -117,7 +119,8 @@ public sealed class NexusGqlClient : IDisposable
         int offset,
         int count,
         CancellationToken ct,
-        bool searchDescription = false)
+        bool searchDescription = false,
+        string? author = null)
     {
         var filters = new List<object>
         {
@@ -157,6 +160,18 @@ public sealed class NexusGqlClient : IDisposable
                 [field] = new object[]
                 {
                     new Dictionary<string, object?> { ["value"] = keyword, ["op"] = op },
+                },
+            });
+        }
+
+        // 作者筛选：实测 WILDCARD 是模糊匹配（"jimmy" 能同时命中 Jimmyking 和 Jimmyking9999999）
+        if (!string.IsNullOrWhiteSpace(author))
+        {
+            filters.Add(new Dictionary<string, object?>
+            {
+                ["author"] = new object[]
+                {
+                    new Dictionary<string, object?> { ["value"] = author, ["op"] = "WILDCARD" },
                 },
             });
         }

@@ -57,7 +57,29 @@
                                           Margin="0,0,10,0" Checked="ChkTranslate_Changed" Unchecked="ChkTranslate_Changed"
                                           ToolTip="把英文模组名和简介翻成中文（在线翻译，结果会缓存）" />
                                 <CheckBox x:Name="ChkAdult" Style="{StaticResource Check}" Content="显示 NSFW"
-                                          Checked="ChkAdult_Changed" Unchecked="ChkAdult_Changed" />
+                                          Margin="0,0,12,0" Checked="ChkAdult_Changed" Unchecked="ChkAdult_Changed" />
+                                <CheckBox x:Name="ChkFav" Style="{StaticResource Check}" Content="只看收藏"
+                                          Margin="0,0,10,0" Checked="ChkFav_Changed" Unchecked="ChkFav_Changed"
+                                          ToolTip="只显示收藏夹里的模组" />
+                                <CheckBox x:Name="ChkUpdatable" Style="{StaticResource Check}" Content="只看可更新"
+                                          Margin="0,0,10,0" Checked="ChkUpdatable_Changed" Unchecked="ChkUpdatable_Changed"
+                                          ToolTip="只看本地已装、且 Nexus 上有新版本的模组" />
+                            </WrapPanel>
+                            <WrapPanel Margin="0,8,0,0">
+                                <TextBox x:Name="TxtAuthor" Style="{StaticResource Input}" Width="170" Height="28"
+                                         Tag="按作者筛选（回车）" Margin="0,0,8,0" KeyDown="TxtAuthor_KeyDown" />
+                                <Button x:Name="BtnAuthorClear" Style="{StaticResource ToolBtn}" Content="清除作者"
+                                        Margin="0,0,14,0" Click="BtnAuthorClear_Click"
+                                        ToolTip="取消作者筛选" />
+                                <Button x:Name="BtnDensity" Style="{StaticResource ToolBtn}" Content="紧凑"
+                                        Margin="0,0,8,0" Click="BtnDensity_Click"
+                                        ToolTip="切换列表行高（舒适 / 紧凑）" />
+                                <Button x:Name="BtnHistory" Style="{StaticResource ToolBtn}" Content="历史"
+                                        Margin="0,0,8,0" Click="BtnHistory_Click"
+                                        ToolTip="最近的搜索关键词" />
+                                <Button x:Name="BtnFavBatch" Style="{StaticResource ToolBtn}" Content="检查收藏更新"
+                                        Click="BtnFavBatch_Click"
+                                        ToolTip="把收藏夹里已安装的模组逐个体检一遍" />
                             </WrapPanel>
                             <TextBlock x:Name="TxtNexusCount" Style="{StaticResource Sub}" FontSize="11.5" Margin="0,8,0,0"
                                        Text="正在准备…" />
@@ -81,19 +103,31 @@
                                           MouseDoubleClick="ListNexus_DoubleClick"
                                           SelectionChanged="ListNexus_SelectionChanged"
                                           ScrollViewer.ScrollChanged="ListNexus_ScrollChanged">
+                                    <ListView.ContextMenu>
+                                        <ContextMenu Style="{StaticResource DarkMenu}">
+                                            <MenuItem Header="在内置浏览器打开" Click="MenuOpen_Click" />
+                                            <MenuItem Header="系统浏览器" Click="MenuExternal_Click" />
+                                            <MenuItem Header="复制链接" Click="MenuCopyLink_Click" />
+                                            <Separator />
+                                            <MenuItem x:Name="MenuFavItem" Header="收藏" Click="MenuFav_Click" />
+                                            <MenuItem x:Name="MenuLocalItem" Header="打开本地目录" Click="MenuLocal_Click" />
+                                            <MenuItem Header="手动关联到 Nexus 模组…" Click="MenuLink_Click" />
+                                        </ContextMenu>
+                                    </ListView.ContextMenu>
                                     <ListView.ItemTemplate>
                                         <DataTemplate>
-                                            <Border Background="#191D24" CornerRadius="7" Padding="10,9" Height="66">
+                                            <Border Background="#191D24" CornerRadius="7" Padding="10,7" Height="{Binding RowHeight}">
                                                 <Grid>
                                                     <Grid.ColumnDefinitions>
                                                         <ColumnDefinition Width="52" />
                                                         <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
                                                     </Grid.ColumnDefinitions>
                                                     <Border Width="46" Height="46" CornerRadius="5" Background="#0E1116"
-                                                            ClipToBounds="True" VerticalAlignment="Top">
+                                                            ClipToBounds="True" VerticalAlignment="Center">
                                                         <Image Source="{Binding Thumb}" Stretch="UniformToFill" />
                                                     </Border>
-                                                    <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                                                    <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
                                                         <Grid>
                                                             <TextBlock Text="{Binding Title}" FontSize="12.5" FontWeight="SemiBold"
                                                                        Foreground="{StaticResource TextBrush}"
@@ -105,11 +139,27 @@
                                                         <TextBlock Text="{Binding Sub}" FontSize="11.5"
                                                                    Foreground="{StaticResource SubTextBrush}"
                                                                    TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
-                                                                   Margin="0,3,0,0" />
+                                                                   Margin="0,3,0,0" Visibility="{Binding SubVisibility}" />
                                                         <TextBlock Text="{Binding Stats}" FontSize="10.5"
                                                                    Foreground="{StaticResource DimTextBrush}"
                                                                    TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"
                                                                    Margin="0,3,0,0" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <Border Visibility="{Binding BadgeVisibility}" Margin="0,0,8,0"
+                                                                CornerRadius="999" Padding="7,3,8,3"
+                                                                Background="{Binding BadgeBg}" VerticalAlignment="Center">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <Ellipse Width="6" Height="6" Margin="0,0,5,0" VerticalAlignment="Center"
+                                                                         Fill="{Binding BadgeDot}" />
+                                                                <TextBlock Text="{Binding BadgeText}" FontSize="10.5"
+                                                                           Foreground="{Binding BadgeFg}" VerticalAlignment="Center" />
+                                                            </StackPanel>
+                                                        </Border>
+                                                        <Button Style="{StaticResource GhostBtn}" Width="28" Height="26" Padding="0"
+                                                                FontSize="13" Content="{Binding StarGlyph}" Foreground="{Binding StarBrush}"
+                                                                Click="RowStar_Click" Tag="{Binding}"
+                                                                ToolTip="收藏 / 取消收藏" />
                                                     </StackPanel>
                                                 </Grid>
                                             </Border>
@@ -141,16 +191,24 @@
                                                Margin="0,2,0,0" Foreground="{StaticResource AccentBrush}" />
                                     <TextBlock x:Name="TxtDetailStats" Style="{StaticResource Sub}" FontSize="11.5"
                                                TextWrapping="Wrap" Margin="0,6,0,0" />
+                                    <TextBlock x:Name="TxtDetailLocal" Style="{StaticResource Sub}" FontSize="11.5"
+                                               FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0" />
                                     <TextBlock x:Name="TxtDetailSummary" Style="{StaticResource Sub}" TextWrapping="Wrap"
                                                Margin="0,10,0,0" />
                                     <TextBlock x:Name="TxtDetailSummaryZh" Style="{StaticResource Sub}" TextWrapping="Wrap"
                                                Margin="0,6,0,0" Foreground="{StaticResource TextBrush}" />
 
                                     <WrapPanel Margin="0,14,0,0">
-                                        <Button Style="{StaticResource PrimaryBtn}" Content="在内置浏览器打开"
+                                        <Button x:Name="BtnNexusOpen" Style="{StaticResource PrimaryBtn}" Content="在内置浏览器打开"
                                                 Margin="0,0,8,8" Click="BtnNexusOpen_Click" />
                                         <Button Style="{StaticResource GhostBtn}" Content="系统浏览器"
                                                 Margin="0,0,8,8" Click="BtnNexusExternal_Click" />
+                                        <Button x:Name="BtnFav" Style="{StaticResource GhostBtn}" Content="☆ 收藏"
+                                                Margin="0,0,8,8" Click="BtnFav_Click" />
+                                        <Button x:Name="BtnOpenLocal" Style="{StaticResource GhostBtn}" Content="打开本地目录"
+                                                Margin="0,0,8,8" Visibility="Collapsed" Click="BtnOpenLocal_Click" />
+                                        <Button x:Name="BtnLinkNexus" Style="{StaticResource GhostBtn}" Content="关联到 Nexus…"
+                                                Margin="0,0,8,8" Visibility="Collapsed" Click="BtnLinkNexus_Click" />
                                         <Button Style="{StaticResource GhostBtn}" Content="翻译详情"
                                                 Margin="0,0,8,8" Click="BtnTranslateDetail_Click" />
                                     </WrapPanel>
