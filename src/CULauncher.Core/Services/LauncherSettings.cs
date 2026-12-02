@@ -13,6 +13,8 @@ public sealed class LauncherSettings
     public bool ConfirmBeforeUninstall { get; set; } = true;
     public bool AutoEnableNewMods { get; set; } = true;
     public bool ShowDisabledInList { get; set; } = true;
+    /// <summary>用 steam://rungameid/&lt;appid&gt; 启动游戏，让 Steam 记录时长/成就。</summary>
+    public bool LaunchViaSteam { get; set; }
     /// <summary>最小化时缩到系统托盘，而不是留在任务栏。</summary>
     public bool MinimizeToTray { get; set; } = true;
     /// <summary>在线模组列表默认把英文名/简介翻成中文。</summary>

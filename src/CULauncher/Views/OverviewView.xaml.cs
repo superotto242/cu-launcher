@@ -188,7 +188,8 @@ public partial class OverviewView : UserControl
     private async void BtnLaunchGame_Click(object sender, RoutedEventArgs e)
     {
         if (LauncherState.Manager is null) return;
-        var (ok, msg) = await Task.Run(() => LauncherState.Manager.Launch());
+        var viaSteam = LauncherState.Settings.LaunchViaSteam;
+        var (ok, msg) = await Task.Run(() => LauncherState.Manager.Launch(null, viaSteam));
         TxtAction.Text = msg;
         if (!ok) MessageBox.Show(msg, "启动游戏", MessageBoxButton.OK, MessageBoxImage.Warning);
         Refresh();

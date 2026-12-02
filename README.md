@@ -2,7 +2,7 @@
 
 《Casualties: Unknown》的桌面模组管理器（C# / WPF / .NET 8），绿色便携，图标是游戏主角 Expie。
 
-> **下载**：[最新版 v1.2.0 · Windows x64 免安装](https://github.com/superotto242/cu-launcher/releases/latest) —— 解压双击即可，不需要装 .NET。
+> **下载**：[最新版 v1.2.1 · Windows x64 免安装](https://github.com/superotto242/cu-launcher/releases/latest) —— 解压双击即可，不需要装 .NET。
 
 ![界面](docs/ui-3-模组仓库.png)
 

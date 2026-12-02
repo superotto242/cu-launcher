@@ -139,7 +139,7 @@ public sealed class ModManager
 
     public bool IsGameRunning() => Process.GetProcessesByName("CasualtiesUnknown").Any();
 
-    public (bool ok, string message) Launch(string? args = null)
+    public (bool ok, string message) Launch(string? args = null, bool viaSteam = false)
     {
         if (!Instance.IsValid) return (false, "游戏目录不完整：" + Instance.Root);
         if (IsGameRunning()) return (false, "游戏已经在运行了");
@@ -149,6 +149,15 @@ public sealed class ModManager
             {
                 try { new BackupService(Instance).Create("启动前自动备份", "pre-launch"); } catch { }
             }
+
+            // 通过 Steam 启动：走 steam://rungameid/<appid>，这样 Steam 会接管进程，
+            // 时长、成就、好友状态都能正常记录（直接起 exe 时 Steam 认不到）。
+            if (viaSteam && Instance.AppId != 0)
+            {
+                Process.Start(new ProcessStartInfo("steam://rungameid/" + Instance.AppId) { UseShellExecute = true });
+                return (true, "已通过 Steam 启动（会计入时长）");
+            }
+
             var psi = new ProcessStartInfo(Instance.ExePath)
             {
                 WorkingDirectory = Instance.Root,
@@ -156,7 +165,7 @@ public sealed class ModManager
             };
             if (!string.IsNullOrWhiteSpace(args)) psi.Arguments = args;
             Process.Start(psi);
-            return (true, "已启动游戏");
+            return (true, "已启动游戏（未走 Steam，不记时长）");
         }
         catch (Exception ex)
         {

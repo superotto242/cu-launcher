@@ -35,3 +35,5 @@ src/CULauncher/Assets/icon-*.png
 # 汉化工程（游戏原始素材，不随仓库分发）
 localization/
 
+# 临时调试截图
+docs/_*.png

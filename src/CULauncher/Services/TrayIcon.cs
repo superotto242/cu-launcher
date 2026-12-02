@@ -118,7 +118,7 @@ public sealed class TrayIcon : IDisposable
         {
             var mgr = LauncherState.Manager;
             if (mgr is null) { ShowMain(); return; }
-            var (ok, message) = await Task.Run(() => mgr.Launch());
+            var (ok, message) = await Task.Run(() => mgr.Launch(null, LauncherState.Settings.LaunchViaSteam));
             _icon.BalloonTipTitle = ok ? "已启动游戏" : "启动失败";
             _icon.BalloonTipText = message;
             _icon.ShowBalloonTip(2000);

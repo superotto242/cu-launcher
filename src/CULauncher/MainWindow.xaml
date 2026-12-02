@@ -143,7 +143,11 @@
                         <Border Style="{StaticResource HLine}" Margin="0,0,0,12" />
                         <Button x:Name="BtnLaunch" Style="{StaticResource PrimaryBtn}" Content="启动游戏"
                                 Height="38" Click="BtnLaunch_Click" />
-                        <TextBlock x:Name="TxtLaunchHint" Style="{StaticResource Sub}" Margin="2,8,0,0"
+                        <CheckBox x:Name="ChkViaSteam" Style="{StaticResource Check}" Margin="1,10,0,0"
+                                  FontSize="11.5" Checked="ChkViaSteam_Changed" Unchecked="ChkViaSteam_Changed"
+                                  Content="通过 Steam 启动（计入时长）"
+                                  ToolTip="勾上后用 steam:// 拉起游戏，Steam 会记录游玩时长、成就与好友状态；不勾则直接启动 exe，更快但不算时长。" />
+                        <TextBlock x:Name="TxtLaunchHint" Style="{StaticResource Sub}" Margin="2,6,0,0"
                                    FontSize="11" Foreground="{StaticResource DimTextBrush}"
                                    TextTrimming="CharacterEllipsis" MaxWidth="194"
                                    Text="装好 BepInEx 后从这里启动最稳" />
@@ -166,7 +170,7 @@
                         <TextBlock x:Name="TxtStatus" VerticalAlignment="Center" FontSize="11.5"
                                    Foreground="{StaticResource DimTextBrush}">就绪</TextBlock>
                         <TextBlock x:Name="TxtVersion" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                   FontSize="11.5" Foreground="{StaticResource DimTextBrush}">v1.2.0</TextBlock>
+                                   FontSize="11.5" Foreground="{StaticResource DimTextBrush}">v1.2.1</TextBlock>
                     </Grid>
                 </Border>
             </Grid>

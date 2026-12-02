@@ -56,6 +56,7 @@ public partial class MainWindow : Window
             MessageBox.Show("初始化失败：" + ex.Message, "CUL启动器", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         RefreshInstances();
+        ChkViaSteam.IsChecked = LauncherState.Settings.LaunchViaSteam;
         _ready = true;
         NavOverview.IsChecked = true;
         ShowPage(typeof(OverviewView));
@@ -157,6 +158,15 @@ public partial class MainWindow : Window
 
     public void SetStatus(string text) => TxtStatus.Text = text;
 
+    /// <summary>左下角「通过 Steam 启动」勾选框：改了就立刻存盘。</summary>
+    private void ChkViaSteam_Changed(object sender, RoutedEventArgs e)
+    {
+        if (!_ready) return;
+        LauncherState.Settings.LaunchViaSteam = ChkViaSteam.IsChecked == true;
+        try { LauncherState.Settings.Save(); } catch { }
+        UpdateLaunchHint();
+    }
+
     private void UpdateLaunchHint()
     {
         var inst = LauncherState.Instance;
@@ -175,8 +185,9 @@ public partial class MainWindow : Window
     {
         if (LauncherState.Manager is null) return;
         BtnLaunch.IsEnabled = false;
-        SetStatus("正在启动…");
-        var (ok, msg) = await Task.Run(() => LauncherState.Manager.Launch());
+        var viaSteam = LauncherState.Settings.LaunchViaSteam;
+        SetStatus(viaSteam ? "正在通过 Steam 启动…" : "正在启动…");
+        var (ok, msg) = await Task.Run(() => LauncherState.Manager.Launch(null, viaSteam));
         SetStatus(msg);
         if (!ok) MessageBox.Show(msg, "启动游戏", MessageBoxButton.OK, MessageBoxImage.Warning);
         await Task.Delay(1200);
