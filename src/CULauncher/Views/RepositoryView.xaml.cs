@@ -91,6 +91,7 @@ public partial class RepositoryView : UserControl
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
+        LauncherState.BrowserHost = NavigateTo;
         RefreshNexusKeyState();
         UpdateFavUi();
         // 先建立「本地装了什么」的索引，列表一出来就能带徽标
@@ -998,11 +999,17 @@ public partial class RepositoryView : UserControl
             core.NavigationCompleted += (_, ev) => Dispatcher.Invoke(() =>
             {
                 Bar.Visibility = Visibility.Collapsed;
-                TxtUrl.Text = core.Source;
+                // about:blank 之类的空地址不要盖掉地址栏
+                var shown = core.Source;
+                if (!string.IsNullOrWhiteSpace(shown)) TxtUrl.Text = shown;
                 if (ev.IsSuccess) TxtStatus.Text = "网页已加载";
                 else TxtStatus.Text = "网页加载失败：" + (ev.WebErrorStatus.ToString());
             });
-            core.DocumentTitleChanged += (_, _) => Dispatcher.Invoke(() => TxtUrl.Text = core.Source);
+            core.DocumentTitleChanged += (_, _) => Dispatcher.Invoke(() =>
+            {
+                var shown = core.Source;
+                if (!string.IsNullOrWhiteSpace(shown)) TxtUrl.Text = shown;
+            });
             _webReady = true;
             TxtWebHint.Visibility = Visibility.Collapsed;
 

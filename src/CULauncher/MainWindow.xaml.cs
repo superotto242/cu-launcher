@@ -55,6 +55,7 @@ public partial class MainWindow : Window
         {
             MessageBox.Show("初始化失败：" + ex.Message, "CUL启动器", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
+        LauncherState.ShowPageHost = ShowPage;
         RefreshInstances();
         ChkViaSteam.IsChecked = LauncherState.Settings.LaunchViaSteam;
         _ready = true;
@@ -135,6 +136,8 @@ public partial class MainWindow : Window
     {
         try
         {
+            // 从别的入口（比如依赖检查里「去 Nexus 找」）跳过来时，左侧导航也要跟着选中
+            if (_ready && type == typeof(RepositoryView) && NavRepo.IsChecked != true) NavRepo.IsChecked = true;
             if (!_pages.TryGetValue(type, out var page))
             {
                 page = (UserControl)Activator.CreateInstance(type)!;

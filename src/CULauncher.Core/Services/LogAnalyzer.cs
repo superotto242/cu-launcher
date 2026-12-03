@@ -159,7 +159,7 @@ public static class LogAnalyzer
         if (d.LoadedCount > 0 && d.PluginsToLoad is > 0 && d.LoadedCount < d.PluginsToLoad)
             d.Hints.Add($"有 {d.PluginsToLoad - d.LoadedCount} 个插件声明加载但没打上 Loading → 见下方错误行。");
         if (d.MissingDependencies.Count > 0)
-            d.Hints.Add("检测到疑似缺失依赖行 —— 用「模组管理 → 依赖」看是哪个插件的依赖链没满足。");
+            d.Hints.Add("检测到疑似缺失依赖行 —— 去「模组管理」点右上角「依赖检查」，能看到缺哪个前置，还能一键补。");
         if (d.HarmonyFailures.Count > 0)
             d.Hints.Add($"有 {d.HarmonyFailures.Count} 条 Harmony「Could not find type named」→ 游戏版本更新后插件补丁点被改名/删除，这个模组需要作者更新。");
         if (d.LoadFailures.Count > 0)

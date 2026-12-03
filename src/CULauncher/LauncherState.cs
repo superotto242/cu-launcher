@@ -49,6 +49,32 @@ public static class LauncherState
 
     public static void NotifyDataChanged() => DataChanged?.Invoke();
 
+    /// <summary>模组仓库页注册进来的「在内置浏览器打开」入口（它没加载过就用系统浏览器兜底）。</summary>
+    public static Action<string>? BrowserHost { get; set; }
+
+    /// <summary>MainWindow 注册进来的「切到某页」入口。</summary>
+    public static Action<Type>? ShowPageHost { get; set; }
+
+    public static void OpenInBrowser(string url)
+    {
+        if (string.IsNullOrWhiteSpace(url)) return;
+        if (BrowserHost is { } host)
+        {
+            host(url);
+            return;
+        }
+
+        // 模组仓库页还没实例化：先切过去，等它 Loaded 注册好 BrowserHost 再导航
+        ShowPageHost?.Invoke(typeof(CULauncher.Views.RepositoryView));
+        var app = System.Windows.Application.Current;
+        if (app is null) { ModManager.OpenUrl(url); return; }
+        app.Dispatcher.BeginInvoke(new Action(() =>
+        {
+            if (BrowserHost is { } h2) h2(url);
+            else ModManager.OpenUrl(url);
+        }), System.Windows.Threading.DispatcherPriority.Background);
+    }
+
     public static NexusClient? CreateNexus() =>
         string.IsNullOrWhiteSpace(Settings.NexusApiKey) ? null : new NexusClient(Settings.NexusApiKey);
 

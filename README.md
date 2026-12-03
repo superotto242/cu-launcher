@@ -2,7 +2,7 @@
 
 《Casualties: Unknown》的桌面模组管理器（C# / WPF / .NET 8），绿色便携，图标是游戏主角 Expie。
 
-> **下载**：[最新版 v1.2.1 · Windows x64 免安装](https://github.com/superotto242/cu-launcher/releases/latest) —— 解压双击即可，不需要装 .NET。
+> **下载**：[最新版 v1.2.2 · Windows x64 免安装](https://github.com/superotto242/cu-launcher/releases/latest) —— 解压双击即可，不需要装 .NET。
 
 ![界面](docs/ui-3-模组仓库.png)
 
@@ -32,6 +32,7 @@ dist-portable\CUL启动器.exe   免安装单文件版（自包含，71.6 MB，�
   - **已安装标记**：`● 已安装` / `● 已安装 · → v1.5`（有新版）/ `○ 可能已安装`（仅名字相符，只提示）。从内置浏览器下载安装会自动记来源，早先手动装的可右键「手动关联到 Nexus 模组…」。
   - **收藏夹**：☆ 一键收藏（空格键也行），`data\favorites.json` 全局保存；「只看收藏（N）」过滤 + 「检查收藏更新」批量体检 + 导出/导入。
   - 还有：只看可更新、紧凑/舒适行高、搜索历史、右键菜单、`Ctrl+F`/`Esc`/`Enter`/`空格` 快捷键、安装队列（连下几个包串行装）。
+- **依赖检查**（v1.2.2）：扫 BepInDependency，列出缺少 / 被禁用 / 版本过低，能启用的直接启用，其余去 Nexus 搜并尝试直链下载，拿不到就打开模组页接力；每行还有「N 网页面」按钮。
 - **GitHub 仓库**：查最新 Release、按资产下载并安装、加入监听。
 - **内置 WebView2 浏览器**：Nexus / GitHub / 3DM 都能开；网页里发起的下载自动落到 `data\downloads` 并提示安装——因为 Nexus 的文件下载必须在网页上点。
 - **改配置**：把 `BepInEx\config\*.cfg` 解析成表单，保存时只改 `Key = Value` 行，注释/顺序/编码原样保留。

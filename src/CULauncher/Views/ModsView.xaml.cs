@@ -39,6 +39,19 @@ public class ModRow : INotifyPropertyChanged
     public string SizeText { get; }
     public string RelPath => Mod.RelPath;
 
+    /// <summary>能直达 Nexus 页面就显示「N 网」，否则按名字给个搜索入口。</summary>
+    public string NexusLabel => HasNexus ? "N 网页面" : "去 N 网搜";
+
+    public bool HasNexus => Mod.Source?.NexusModId is > 0;
+
+    public string? NexusUrl => Mod.Source?.NexusModId is > 0
+        ? $"https://www.nexusmods.com/{NexusClient.GameDomain}/mods/{Mod.Source!.NexusModId}"
+        : Mod.Source?.Url;
+
+    public string SearchUrl =>
+        $"https://www.nexusmods.com/{NexusClient.GameDomain}/search/?gsearch=" +
+        Uri.EscapeDataString(Mod.DisplayName) + "&gsearchtype=mods";
+
     public bool Enabled
     {
         get => _enabled;
@@ -429,5 +442,224 @@ public partial class ModsView : UserControl
             TxtStatus.Text = "检查更新失败：" + ex.Message;
         }
         finally { Bar.Visibility = Visibility.Collapsed; }
+    }
+
+    // ───────────── 依赖检查 ─────────────
+
+    private DepReport? _depReport;
+
+    private async void BtnDepCheck_Click(object sender, RoutedEventArgs e) => await OpenDepPanelAsync();
+
+    private async void BtnDepRecheck_Click(object sender, RoutedEventArgs e) => await OpenDepPanelAsync();
+
+    private void BtnDepClose_Click(object sender, RoutedEventArgs e) => DepPanel.Visibility = Visibility.Collapsed;
+
+    private async Task OpenDepPanelAsync()
+    {
+        var mgr = LauncherState.Manager;
+        if (mgr is null) { TxtStatus.Text = "没有游戏实例"; return; }
+
+        DepPanel.Visibility = Visibility.Visible;
+        ListDep.ItemsSource = null;
+        TxtDepEmpty.Visibility = Visibility.Collapsed;
+        BarDep.Visibility = Visibility.Visible;
+        TxtDepStatus.Text = "正在检查依赖…";
+        TxtDepSummary.Text = "正在读每个模组的 BepInDependency…";
+
+        try
+        {
+            var report = await Task.Run(() => DependencyInspector.Inspect(mgr.Instance, mgr.Store));
+            _depReport = report;
+            var rows = report.Issues.Select(i => new DepRow(i)).ToList();
+            ListDep.ItemsSource = rows;
+            TxtDepEmpty.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+            var missing = report.Issues.Count(i => i.Kind == DepIssueKind.Missing && !i.Soft);
+            var disabled = report.FixableByEnable;
+            var soft = report.Issues.Count(i => i.Soft);
+            var logHints = report.LogHints;
+            TxtDepSummary.Text = report.Clean
+                ? $"扫了 {report.ScannedMods} 个模组，{report.ModsWithDeps} 个声明了前置，全部满足。"
+                : $"扫了 {report.ScannedMods} 个模组，{report.ModsWithDeps} 个声明了前置：缺少 {missing} 个，前置被禁用 {disabled} 个，可选依赖缺 {soft} 个" +
+                  (logHints > 0 ? $"，另有 {logHints} 条日志线索。" : "。");
+            TxtDepStatus.Text = report.Clean ? "没有依赖问题" : "点「全部修复」：能启用的先启用，缺的去 Nexus 找";
+            BtnDepFixAll.IsEnabled = !report.Clean;
+            BtnDepCheck.Content = report.Clean ? "依赖检查" : $"依赖检查 ({report.Issues.Count})";
+        }
+        catch (Exception ex)
+        {
+            TxtDepStatus.Text = "检查失败：" + ex.Message;
+        }
+        finally
+        {
+            BarDep.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private async void RowDepFix_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: DepRow row }) return;
+        await FixIssueAsync(row.Issue);
+        await OpenDepPanelAsync();
+    }
+
+    private async void BtnDepFixAll_Click(object sender, RoutedEventArgs e)
+    {
+        if (_depReport is null || LauncherState.Manager is null) return;
+        var issues = _depReport.Issues.ToList();
+        if (issues.Count == 0) return;
+
+        BtnDepFixAll.IsEnabled = false;
+        BarDep.Visibility = Visibility.Visible;
+        var done = 0;
+        var failed = 0;
+        try
+        {
+            for (var i = 0; i < issues.Count; i++)
+            {
+                TxtDepStatus.Text = $"修复中 {i + 1}/{issues.Count}：{issues[i].ModName} → {issues[i].SuggestedName}";
+                var ok = await FixIssueAsync(issues[i]);
+                if (ok) done++; else failed++;
+            }
+            TxtDepStatus.Text = $"修复完成：成功 {done} 个" + (failed > 0 ? $"，{failed} 个需要手动处理" : "");
+        }
+        finally
+        {
+            BarDep.Visibility = Visibility.Collapsed;
+            BtnDepFixAll.IsEnabled = true;
+        }
+        await OpenDepPanelAsync();
+    }
+
+    /// <summary>修一条：前置只是被关掉就直接开；真缺就去 Nexus 找，能下就下，下不了就把页面打开。</summary>
+    private async Task<bool> FixIssueAsync(DepIssue issue)
+    {
+        var mgr = LauncherState.Manager;
+        if (mgr is null) return false;
+
+        if (issue.Kind == DepIssueKind.ProviderDisabled && !string.IsNullOrWhiteSpace(issue.ProviderRelPath))
+        {
+            var provider = _scan?.Mods.FirstOrDefault(m => m.RelPath == issue.ProviderRelPath);
+            if (provider is null) return false;
+            var (ok, msg) = await Task.Run(() => mgr.SetEnabled(provider, true));
+            TxtStatus.Text = msg;
+            if (ok)
+            {
+                provider.Enabled = true;
+                LauncherState.NotifyDataChanged();
+            }
+            return ok;
+        }
+
+        var key = LauncherState.Settings.NexusApiKey;
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            LauncherState.OpenInBrowser(BuildSearchUrl(issue.SuggestedName));
+            TxtDepStatus.Text = "没有配 Nexus API Key，已打开搜索页，自己挑一个装。";
+            return false;
+        }
+
+        using var fetcher = new NexusDepFetcher(key);
+        TxtDepStatus.Text = $"在 Nexus 搜「{issue.SuggestedName}」…";
+        List<DepCandidate> cands;
+        try
+        {
+            cands = await fetcher.SearchAsync(issue.SuggestedName);
+        }
+        catch (Exception ex)
+        {
+            LauncherState.OpenInBrowser(BuildSearchUrl(issue.SuggestedName));
+            TxtDepStatus.Text = "搜索失败（" + ex.Message + "），已打开搜索页。";
+            return false;
+        }
+
+        if (cands.Count == 0)
+        {
+            LauncherState.OpenInBrowser(BuildSearchUrl(issue.SuggestedName));
+            TxtDepStatus.Text = "Nexus 上没搜到，已打开搜索页。";
+            return false;
+        }
+
+        var best = PickBest(issue, cands);
+        var progress = new Progress<string>(s => TxtDepStatus.Text = s);
+        var res = await fetcher.TryDownloadAsync(best, progress);
+        if (!res.Ok || res.FilePath is null)
+        {
+            LauncherState.OpenInBrowser(res.FallbackUrl ?? best.PageUrl);
+            TxtDepStatus.Text = res.Message;
+            return false;
+        }
+
+        var source = new ModSource
+        {
+            Type = ModSourceType.Nexus,
+            NexusModId = best.ModId,
+            Url = best.PageUrl,
+        };
+        var install = await Task.Run(() => new ModInstaller(mgr.Instance, mgr.Store).Install(res.FilePath, source));
+        TxtDepStatus.Text = install.Success
+            ? $"已装好前置：{best.Name}（{install.Items.Count} 项）"
+            : "下载到了但装失败：" + install.Summary;
+        if (install.Success) LauncherState.NotifyDataChanged();
+        return install.Success;
+    }
+
+    /// <summary>名字越像越优先：完全同名 &gt; 互相包含 &gt; 下载量高的。</summary>
+    private static DepCandidate PickBest(DepIssue issue, List<DepCandidate> cands)
+    {
+        var want = Norm(issue.SuggestedName);
+        DepCandidate best = cands[0];
+        var bestScore = -1;
+        foreach (var c in cands)
+        {
+            var n = Norm(c.Name);
+            var score = 0;
+            if (n == want) score += 100;
+            else if (n.Contains(want) || want.Contains(n)) score += 60;
+            if (n.Contains(Norm(issue.Guid.Split('.').Last()))) score += 20;
+            score += (int)Math.Min(9, (c.Downloads ?? 0) / 5000);
+            if (score > bestScore) { bestScore = score; best = c; }
+        }
+        return best;
+    }
+
+    private static string Norm(string s) =>
+        new string(s.ToLowerInvariant().Where(char.IsLetterOrDigit).ToArray());
+
+    private static string BuildSearchUrl(string keyword) =>
+        $"https://www.nexusmods.com/{NexusClient.GameDomain}/search/?gsearch=" +
+        Uri.EscapeDataString(keyword) + "&gsearchtype=mods";
+
+    private void RowNexus_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: ModRow row }) return;
+        var url = row.HasNexus ? row.NexusUrl! : row.SearchUrl;
+        LauncherState.OpenInBrowser(url);
+        TxtStatus.Text = row.HasNexus ? "已在内置浏览器打开 N 网页面" : "本地没记录来源，已按名字打开 N 网搜索";
+    }
+}
+
+/// <summary>依赖检查列表里的一行。</summary>
+public class DepRow
+{
+    public DepRow(DepIssue issue) => Issue = issue;
+
+    public DepIssue Issue { get; }
+    public string ModName => Issue.ModName;
+    public string KindText => Issue.KindText;
+    public string DepName => string.IsNullOrWhiteSpace(Issue.SuggestedName) ? Issue.Guid : Issue.SuggestedName;
+    public string Guid => Issue.MinVersion is null ? Issue.Guid : $"{Issue.Guid} · 需 ≥ {Issue.MinVersion}";
+    public string Detail => Issue.Detail;
+    public string ActionText => Issue.Kind == DepIssueKind.ProviderDisabled ? "启用前置" : "去 Nexus 找";
+
+    public Brush KindBrush
+    {
+        get
+        {
+            var app = Application.Current;
+            var key = Issue.Kind == DepIssueKind.ProviderDisabled ? "WarnBrush"
+                : Issue.Soft ? "SubTextBrush" : "DangerBrush";
+            return (app?.TryFindResource(key) as Brush) ?? Brushes.Gray;
+        }
     }
 }
