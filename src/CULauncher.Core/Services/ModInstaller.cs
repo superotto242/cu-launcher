@@ -177,6 +177,10 @@ public sealed class ModInstaller
                 var libTarget = Path.Combine(_inst.PluginsDir, Path.GetFileName(lib));
                 if (!File.Exists(libTarget)) File.Copy(lib, libTarget, true);
             }
+
+            // 有些模组是「一个 dll + 一个同名资源目录」（CasualtiesConsumed.dll + CasualtiesConsumed\），
+            // 只复制 dll 会让它在 Awake 里找不到音频/贴图目录直接抛异常，所以把同名目录一起装。
+            CopyCompanionDirs(Path.GetDirectoryName(dll)!, Path.GetFileNameWithoutExtension(name), result);
         }
 
         // 包根目录下如果有 config 文件夹，合并到 BepInEx/config
@@ -299,6 +303,33 @@ public sealed class ModInstaller
                 item.Notes.Add("未识别到插件特性，可能不是有效模组");
         }
         catch { }
+    }
+
+    /// <summary>
+    /// 把 dll 旁边的同名资源目录（例如 CasualtiesConsumed.dll + CasualtiesConsumed\）一起装进 plugins。
+    /// 这类模组在 Awake 里会直接枚举该目录，缺了就会抛 DirectoryNotFoundException 卡住加载。
+    /// </summary>
+    private void CopyCompanionDirs(string unitDir, string baseName, InstallResult result)
+    {
+        if (string.IsNullOrWhiteSpace(baseName) || !Directory.Exists(unitDir)) return;
+
+        foreach (var sub in Directory.EnumerateDirectories(unitDir))
+        {
+            var subName = Path.GetFileName(sub);
+            // 只认同名目录；BepInEx 自身的结构目录不在此列
+            if (!string.Equals(subName, baseName, StringComparison.OrdinalIgnoreCase)) continue;
+
+            var target = Path.Combine(_inst.PluginsDir, subName);
+            var item = new InstallItemResult { Name = subName };
+            item.Replaced = PrepareTarget(target, true, out var backup);
+            item.BackupPath = backup;
+            CopyDirectory(sub, target);
+            item.RelPath = subName;
+            result.Items.Add(item);
+
+            var count = Directory.EnumerateFiles(sub, "*", SearchOption.AllDirectories).Count();
+            result.Messages.Add($"已一并安装同名的资源目录：{subName}\\（{count} 个文件）");
+        }
     }
 
     /// <summary>

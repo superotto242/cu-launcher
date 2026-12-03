@@ -55,6 +55,9 @@ public static class ModScanner
         {
             var rel = Path.GetFileName(dir);
             if (rel.StartsWith('.')) continue;
+            // 纯资源目录（例如 CasualtiesConsumed\\ 这种只放音频/贴图、不含 dll 的）不是模组，
+            // 列进来只会让用户困惑；真正需要它的是同名 dll，扫描时不单独成条。
+            if (!Directory.EnumerateFiles(dir, "*.dll", SearchOption.AllDirectories).Any()) continue;
             var entry = BuildEntry(dir, rel, isDir: true, enabled, store);
             if (entry is not null) { result.Mods.Add(entry); byPath[rel] = entry; }
         }
