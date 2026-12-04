@@ -116,6 +116,7 @@ public partial class MainWindow : Window
             : ReferenceEquals(sender, NavConfig) ? typeof(ConfigView)
             : ReferenceEquals(sender, NavProfiles) ? typeof(ProfilesView)
             : ReferenceEquals(sender, NavTools) ? typeof(ToolsView)
+            : ReferenceEquals(sender, NavAi) ? typeof(AiToolsView)
             : ReferenceEquals(sender, NavSponsor) ? typeof(SponsorView)
             : typeof(SettingsView);
         ShowPage(type);
@@ -129,6 +130,7 @@ public partial class MainWindow : Window
         if (NavConfig.IsChecked == true) return typeof(ConfigView);
         if (NavProfiles.IsChecked == true) return typeof(ProfilesView);
         if (NavTools.IsChecked == true) return typeof(ToolsView);
+        if (NavAi.IsChecked == true) return typeof(AiToolsView);
         return typeof(SettingsView);
     }
 

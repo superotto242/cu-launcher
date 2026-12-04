@@ -40,7 +40,7 @@ public class ModRow : INotifyPropertyChanged
     public string RelPath => Mod.RelPath;
 
     /// <summary>能直达 Nexus 页面就显示「N 网」，否则按名字给个搜索入口。</summary>
-    public string NexusLabel => HasNexus ? "N 网页面" : "去 N 网搜";
+    public string NexusLabel => HasNexus ? "N 网页面" : "查找 N 网条目";
 
     public bool HasNexus => Mod.Source?.NexusModId is > 0;
 
@@ -633,9 +633,23 @@ public partial class ModsView : UserControl
     private void RowNexus_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { DataContext: ModRow row }) return;
-        var url = row.HasNexus ? row.NexusUrl! : row.SearchUrl;
-        LauncherState.OpenInBrowser(url);
-        TxtStatus.Text = row.HasNexus ? "已在内置浏览器打开 N 网页面" : "本地没记录来源，已按名字打开 N 网搜索";
+        if (row.HasNexus)
+        {
+            LauncherState.OpenInBrowser(row.NexusUrl!);
+            TxtStatus.Text = "已在内置浏览器打开 N 网页面";
+            return;
+        }
+
+        // 本地模组：在应用内搜索候选并允许绑定，避免打开一个搜不到的网页
+        var inst = LauncherState.Instance;
+        if (inst is null) return;
+        var win = new ModBindWindow(inst, row.Mod) { Owner = Window.GetWindow(this) };
+        win.ShowDialog();
+        if (win.Bound)
+        {
+            TxtStatus.Text = $"已把「{row.Mod.DisplayName}」绑定到 Nexus #{win.BoundModId}";
+            Refresh();
+        }
     }
 }
 

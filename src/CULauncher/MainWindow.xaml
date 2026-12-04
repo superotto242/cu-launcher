@@ -132,6 +132,8 @@
                                      Checked="Nav_Checked" />
                         <RadioButton x:Name="NavTools" Style="{StaticResource NavBtn}" Tag="✚" Content="工具与诊断"
                                      Checked="Nav_Checked" />
+                        <RadioButton x:Name="NavAi" Style="{StaticResource NavBtn}" Tag="✦" Content="AI 工具与诊断"
+                                     Checked="Nav_Checked" />
                         <RadioButton x:Name="NavSettings" Style="{StaticResource NavBtn}" Tag="⚙" Content="设置"
                                      Checked="Nav_Checked" />
                         <RadioButton x:Name="NavSponsor" Style="{StaticResource NavBtn}" Tag="♡" Content="支持这个项目"
@@ -170,7 +172,7 @@
                         <TextBlock x:Name="TxtStatus" VerticalAlignment="Center" FontSize="11.5"
                                    Foreground="{StaticResource DimTextBrush}">就绪</TextBlock>
                         <TextBlock x:Name="TxtVersion" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                   FontSize="11.5" Foreground="{StaticResource DimTextBrush}">v1.2.3</TextBlock>
+                                   FontSize="11.5" Foreground="{StaticResource DimTextBrush}">v1.3.0</TextBlock>
                     </Grid>
                 </Border>
             </Grid>
