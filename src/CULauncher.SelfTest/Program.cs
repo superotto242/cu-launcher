@@ -200,6 +200,47 @@ internal static class Program
                 "安装结果里带回了 GUID");
             Check(File.Exists(Path.Combine(inst.PluginsDir, "TrickyMod.dll")), "dll 落到 plugins 根目录");
 
+            Section("手动版本号（作者发新版忘改 DLL 版本时的兜底）");
+            Check(ModManager.NormalizeManualVersion("  v1.2.3 ") == "1.2.3", "规范化：去掉 v 前缀和空白");
+            Check(ModManager.NormalizeManualVersion("1.2.3-beta.1") == "1.2.3-beta.1", "规范化：保留预发布后缀");
+            Check(ModManager.NormalizeManualVersion("") is null && ModManager.NormalizeManualVersion(null) is null,
+                "空值 = 清除手动版本");
+            Check(ModManager.NormalizeManualVersion("abc") == "" && ModManager.NormalizeManualVersion("1.2 3") == ""
+                  && ModManager.NormalizeManualVersion(new string('9', 33)) == "", "乱填的版本号被拒");
+            {
+                var zmod = mgr.Scan().Mods.First(m => m.RelPath.StartsWith("自测模组", StringComparison.OrdinalIgnoreCase));
+                var dllVer = zmod.Version ?? zmod.AssemblyVersion;
+                Check(!zmod.HasManualVersion && zmod.DisplayVersion == dllVer, "没设手动版本时按 DLL 读：" + dllVer);
+                var bad = mgr.SetManualVersion(zmod, "not a version");
+                Check(!bad.ok && zmod.DisplayVersion == dllVer, "格式错误被拒，原值不变");
+                var set = mgr.SetManualVersion(zmod, "v7.7.7");
+                Check(set.ok && zmod.DisplayVersion == "7.7.7" && zmod.HasManualVersion, "设完立刻生效：" + set.message);
+                var rescan = mgr.Scan().Mods.First(m => m.RelPath.StartsWith("自测模组", StringComparison.OrdinalIgnoreCase));
+                Check(rescan.DisplayVersion == "7.7.7" && rescan.Version == dllVer,
+                    "重新扫描后：显示用手动版本，DLL 原版本仍保留");
+                Check(mgr.Store.GetRecord(rescan.RelPath)?.ManualVersion == "7.7.7", "手动版本写进了 instances 记录");
+                var idx2 = LocalIndex.Build(inst, mgr.Store);
+                Check(idx2.All.Any(i => i.RelPath == rescan.RelPath && i.Version == "7.7.7"),
+                    "仓库页的本地索引也按手动版本比较更新");
+                // 模拟用户自己从 GitHub 下了新版、把 DLL 盖掉：应为新 DLL 版本，旧手动值自动失效
+                var modDll = Path.Combine(inst.PluginsDir, "自测模组", "selftest.dll");
+                var shaBefore = ModScanner.Inspect(modDll)?.MainDllHash;
+                File.Copy(trickyDll, modDll, true);
+                var after = mgr.Scan().Mods.First(m => m.RelPath.StartsWith("自测模组", StringComparison.OrdinalIgnoreCase));
+                Check(shaBefore != after.MainDllHash, "模拟覆盖更新：DLL 哈希变了");
+                Check(!after.HasManualVersion && after.Version == "9.9.9",
+                    "覆盖更新后旧的手动版本自动失效，显示新 DLL 版本：" + after.Version);
+                // 再设一次手动版本，然后用「重新安装同一个包」验证：DLL 没变时手动值保留、来源不丢
+                mgr.SetManualVersion(after, "5.0.0");
+                var again = mgr.Scan().Mods.First(m => m.RelPath.StartsWith("自测模组", StringComparison.OrdinalIgnoreCase));
+                var reinstall = installer.Install(zip, null);
+                Check(reinstall.Success, "重新安装（不带来源）成功");
+                var afterRe = mgr.Scan().Mods.First(m => m.RelPath.StartsWith("自测模组", StringComparison.OrdinalIgnoreCase));
+                Check(store.GetRecord("自测模组")?.Source is not null, "重新安装不带来源时，原有来源记录没被清掉");
+                Check(afterRe.Version == dllVer && !afterRe.HasManualVersion,
+                    "重新安装后版本跟着新 DLL（手动版本已清、来源还在）：" + afterRe.Version);
+            }
+
             Section("语言包 / 补充包（不是插件也要能装对地方）");
             // 1) 只有 json 的游戏语言包 → 应该落到 CasualtiesUnknown_Data\Lang
             var langStage = Path.Combine(fixture, "langstage");

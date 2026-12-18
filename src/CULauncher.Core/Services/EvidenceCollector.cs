@@ -106,7 +106,7 @@ public static class EvidenceCollector
             var src = m.Source?.Label ?? rec?.Source?.Label ?? "本地";
             var inst2 = rec?.InstalledAt?.ToLocalTime().ToString("MM-dd HH:mm") ?? "-";
             var note = m.Warnings.Count > 0 ? string.Join("; ", m.Warnings.Take(2)) : "";
-            sb.AppendLine($"{m.DisplayName} | {m.PluginGuid ?? "-"} | {m.Version ?? m.AssemblyVersion ?? "-"} | {(m.Enabled ? "启用" : "禁用")} | {src} | {inst2} | {note}");
+            sb.AppendLine($"{m.DisplayName} | {m.PluginGuid ?? "-"} | {m.DisplayVersion ?? "-"} | {(m.Enabled ? "启用" : "禁用")} | {src} | {inst2} | {note}");
         }
         ev.ModsTable = sb.ToString();
 

@@ -189,9 +189,38 @@ public static class ModScanner
             var rec = store.GetRecord(rel);
             if (rec is not null)
             {
+                var dirty = false;
                 entry.Source = rec.Source;
                 if (entry.Version is null && !string.IsNullOrWhiteSpace(rec.InstalledVersion))
                     entry.Version = rec.InstalledVersion;
+
+                // 手动版本：只在「设定时的那个 DLL」还在时有效。用户自己下载新版把 DLL 盖掉了，
+                // 旧的手动版本号就不代表现在装的东西了，自动失效、回到按新 DLL 读到的版本。
+                if (!string.IsNullOrWhiteSpace(rec.ManualVersion))
+                {
+                    var dllChanged = !string.IsNullOrWhiteSpace(rec.ManualVersionHash)
+                                     && !string.IsNullOrWhiteSpace(entry.MainDllHash)
+                                     && !string.Equals(rec.ManualVersionHash, entry.MainDllHash, StringComparison.OrdinalIgnoreCase);
+                    if (dllChanged)
+                    {
+                        rec.ManualVersion = null;
+                        rec.ManualVersionHash = null;
+                        dirty = true;
+                    }
+                    else entry.ManualVersion = rec.ManualVersion;
+                }
+
+                // 本地覆盖更新后，记录里的版本也跟着新 DLL 走（以前只在装的时候写一次）
+                if (!string.IsNullOrWhiteSpace(entry.Version) && !string.Equals(rec.InstalledVersion, entry.Version, StringComparison.Ordinal))
+                {
+                    rec.InstalledVersion = entry.Version;
+                    dirty = true;
+                }
+
+                if (dirty)
+                {
+                    try { store.Save(); } catch { /* 存盘失败不影响本次扫描结果 */ }
+                }
             }
         }
 

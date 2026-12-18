@@ -12,6 +12,10 @@ public sealed class ModRecord
     public string? InstalledVersion { get; set; }
     public string? DisplayName { get; set; }
     public string? Note { get; set; }
+    /// <summary>用户手动设定的版本号（覆盖 DLL 里读到的版本）。空 = 按 DLL 读取。</summary>
+    public string? ManualVersion { get; set; }
+    /// <summary>设定手动版本时主 DLL 的哈希；之后 DLL 被换掉（本地覆盖更新）就认为手动值失效，自动回到按 DLL 读版本。</summary>
+    public string? ManualVersionHash { get; set; }
 }
 
 public sealed class InstanceState
@@ -65,14 +69,20 @@ public sealed class ModStateStore
         return new InstanceState { GameRoot = Instance.Root };
     }
 
+    private readonly object _saveLock = new();
+
     public void Save()
     {
-        AppPaths.Ensure();
-        State.GameRoot = Instance.Root;
-        var tmp = _path + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(State, JsonOpts));
-        File.Copy(tmp, _path, true);
-        File.Delete(tmp);
+        // 扫描（后台线程）和界面操作可能同时改记录，存盘串行化，避免两个线程抢同一个 .tmp
+        lock (_saveLock)
+        {
+            AppPaths.Ensure();
+            State.GameRoot = Instance.Root;
+            var tmp = _path + ".tmp";
+            File.WriteAllText(tmp, JsonSerializer.Serialize(State, JsonOpts));
+            File.Copy(tmp, _path, true);
+            File.Delete(tmp);
+        }
     }
 
     public ModRecord? GetRecord(string rel) =>

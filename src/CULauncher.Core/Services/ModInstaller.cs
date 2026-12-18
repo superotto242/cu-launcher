@@ -191,15 +191,36 @@ public sealed class ModInstaller
         {
             // 语言包不进 plugins，别写进模组索引（否则会出现指向不存在路径的幽灵记录）
             if (item.RelPath.StartsWith("Lang" + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) continue;
-            _store.SetRecord(item.RelPath, new ModRecord
-            {
-                Source = source,
-                InstalledAt = DateTime.Now,
-                InstalledVersion = item.Version,
-                DisplayName = item.Name
-            });
+            RecordInstalled(item, source);
         }
         _store.Save();
+    }
+
+    /// <summary>
+    /// 给刚装好的条目写索引。两点要注意：
+    /// 1) 调用方没带来源（比如从 GitHub 仓库页直接装资产、拖进来的文件）时，沿用这条记录原来的来源，别把 GitHub / Nexus 绑定洗掉；
+    /// 2) 手动版本号只对「设定时的那个 DLL」有效：新装的 DLL 内容没变就保留，变了就清掉、回到按新 DLL 读版本。
+    /// </summary>
+    private void RecordInstalled(InstallItemResult item, ModSource? source)
+    {
+        var prev = _store.GetRecord(item.RelPath);
+        var target = Path.Combine(_inst.PluginsDir, item.RelPath);
+        string? hash = null;
+        try { hash = ModScanner.Inspect(target)?.MainDllHash; } catch { }
+        var keepManual = prev is not null
+                         && !string.IsNullOrWhiteSpace(prev.ManualVersion)
+                         && !string.IsNullOrWhiteSpace(prev.ManualVersionHash)
+                         && !string.IsNullOrWhiteSpace(hash)
+                         && string.Equals(prev.ManualVersionHash, hash, StringComparison.OrdinalIgnoreCase);
+        _store.SetRecord(item.RelPath, new ModRecord
+        {
+            Source = source ?? prev?.Source,
+            InstalledAt = DateTime.Now,
+            InstalledVersion = item.Version,
+            DisplayName = item.Name,
+            ManualVersion = keepManual ? prev!.ManualVersion : null,
+            ManualVersionHash = keepManual ? prev!.ManualVersionHash : null,
+        });
     }
 
     private void InstallBepInExPack(string bepRoot, InstallResult result, ModSource? source)
@@ -238,7 +259,7 @@ public sealed class ModInstaller
         }
 
         foreach (var item in result.Items)
-            _store.SetRecord(item.RelPath, new ModRecord { Source = source, InstalledAt = DateTime.Now, InstalledVersion = item.Version, DisplayName = item.Name });
+            RecordInstalled(item, source);
         _store.Save();
     }
 

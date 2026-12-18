@@ -19,7 +19,7 @@ public partial class ModBindWindow : Window
         InitializeComponent();
         _inst = inst;
         _mod = mod;
-        TxtLocal.Text = $"{mod.DisplayName}　·　{(string.IsNullOrWhiteSpace(mod.PluginGuid) ? "无 GUID" : mod.PluginGuid)}　·　v{mod.Version ?? mod.AssemblyVersion ?? "?"}";
+        TxtLocal.Text = $"{mod.DisplayName}　·　{(string.IsNullOrWhiteSpace(mod.PluginGuid) ? "无 GUID" : mod.PluginGuid)}　·　v{mod.DisplayVersion ?? "?"}";
         TxtKeyword.Text = mod.DisplayName;
         Loaded += async (_, _) => await SearchAsync();
     }

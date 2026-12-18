@@ -73,7 +73,20 @@
                                 </DataTemplate>
                             </GridViewColumn.CellTemplate>
                         </GridViewColumn>
-                        <GridViewColumn Header="版本" Width="92" DisplayMemberBinding="{Binding Version}" />
+                        <GridViewColumn Width="112">
+                            <GridViewColumn.Header>
+                                <TextBlock Text="版本 ✎" Style="{StaticResource Sub}"
+                                           ToolTip="点某个模组的版本号可以手动设定（只改启动器里的记录，不动模组文件）" />
+                            </GridViewColumn.Header>
+                            <GridViewColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding Version}" Foreground="{Binding VersionBrush}"
+                                               ToolTip="{Binding VersionTip}" Cursor="Hand"
+                                               MouseLeftButtonUp="RowVersion_Click"
+                                               VerticalAlignment="Center" FontSize="12.5" TextTrimming="CharacterEllipsis" />
+                                </DataTemplate>
+                            </GridViewColumn.CellTemplate>
+                        </GridViewColumn>
                         <GridViewColumn Header="来源" Width="96" DisplayMemberBinding="{Binding SourceLabel}" />
                         <GridViewColumn Header="大小" Width="80" DisplayMemberBinding="{Binding SizeText}" />
                         <GridViewColumn Header="状态" Width="130">

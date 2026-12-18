@@ -3,6 +3,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using CULauncher.Core.Models;
 using CULauncher.Core.Services;
@@ -26,7 +27,6 @@ public class ModRow : INotifyPropertyChanged
         _enabled = mod.Enabled;
         Name = mod.DisplayName;
         Sub = string.IsNullOrWhiteSpace(mod.PluginGuid) ? mod.RelPath : mod.PluginGuid;
-        Version = string.IsNullOrWhiteSpace(mod.Version) ? "-" : mod.Version;
         SourceLabel = mod.Source?.Label ?? "本地";
         SizeText = FmtSize(mod.SizeBytes);
         RefreshState();
@@ -34,7 +34,22 @@ public class ModRow : INotifyPropertyChanged
 
     public string Name { get; }
     public string Sub { get; }
-    public string Version { get; }
+    /// <summary>显示用的是「手动版本 → DLL 版本 → 程序集版本」；手动设过的会带个 ✎ 标记。</summary>
+    public string Version => (string.IsNullOrWhiteSpace(Mod.DisplayVersion) ? "-" : Mod.DisplayVersion) + (Mod.HasManualVersion ? " ✎" : "");
+    public Brush VersionBrush
+    {
+        get
+        {
+            var win = Application.Current?.MainWindow ?? Application.Current?.Windows.OfType<Window>().FirstOrDefault();
+            return Mod.HasManualVersion
+                ? (win?.TryFindResource("AccentBrush") as Brush) ?? Brushes.OrangeRed
+                : (win?.TryFindResource("TextBrush") as Brush) ?? Brushes.WhiteSmoke;
+        }
+    }
+    public string VersionTip => Mod.HasManualVersion
+        ? $"手动设定的版本号：{Mod.ManualVersion}（DLL 里写的是 {Mod.Version ?? "-"}）。\n点这里可以修改或清除。"
+        : $"DLL 里读到的版本：{Mod.Version ?? "-"}。\n点这里可以手动改版本号（只改启动器里的记录，不动模组文件）。";
+    public void RefreshVersion() { OnPropertyChanged(nameof(Version)); OnPropertyChanged(nameof(VersionBrush)); OnPropertyChanged(nameof(VersionTip)); }
     public string SourceLabel { get; }
     public string SizeText { get; }
     public string RelPath => Mod.RelPath;
@@ -134,12 +149,15 @@ public partial class ModsView : UserControl
     {
         InitializeComponent();
         Grid.ItemsSource = _all;
-        Loaded += (_, _) => Refresh();
-        LauncherState.InstanceChanged += OnInstanceChanged;
+        // 页面被缓存、来回切换时会反复 Unloaded/Loaded：Loaded 里重新订阅，Refresh 也能拿到最新磁盘状态
+        Loaded += (_, _) => { LauncherState.InstanceChanged -= OnInstanceChanged; LauncherState.InstanceChanged += OnInstanceChanged; Refresh(); };
         Unloaded += (_, _) => LauncherState.InstanceChanged -= OnInstanceChanged;
     }
 
     private void OnInstanceChanged() => Dispatcher.Invoke(() => { _scan = null; Refresh(); });
+
+    /// <summary>外部（比如改完手动版本后）请求重新扫盘刷新这个页面。</summary>
+    public void RefreshFromDisk() => Refresh();
 
     private void BtnRefresh_Click(object sender, RoutedEventArgs e) => Refresh();
 
@@ -156,7 +174,7 @@ public partial class ModsView : UserControl
             var scan = await Task.Run(() => mgr.Scan());
             _scan = scan;
             Rebuild();
-            TxtSub.Text = $"共 {_scan.Mods.Count} 个模组：启用 {_scan.EnabledCount}，禁用 {_scan.DisabledCount}。勾选即启用，拖入压缩包直接安装。";
+            TxtSub.Text = $"共 {_scan.Mods.Count} 个模组：启用 {_scan.EnabledCount}，禁用 {_scan.DisabledCount}。勾选即启用，拖入压缩包直接安装；版本号带 ✎ 的点一下可以改。";
             TxtStatus.Text = _scan.Notes.Count > 0 ? string.Join("；", _scan.Notes.Take(3)) : "扫描完成";
         }
         catch (Exception ex)
@@ -204,6 +222,20 @@ public partial class ModsView : UserControl
     }
 
     private void TxtFilter_TextChanged(object sender, TextChangedEventArgs e) => Rebuild();
+
+    /// <summary>点版本号：弹窗手动设定/清除这个模组的版本号。</summary>
+    private async void RowVersion_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: ModRow row }) return;
+        e.Handled = true;
+        var dlg = new ModVersionWindow(row.Mod) { Owner = Window.GetWindow(this) };
+        if (dlg.ShowDialog() != true) return;
+        row.RefreshVersion();
+        LauncherState.NotifyDataChanged();
+        // 重新扫盘，让扫描器把新旧 DLL 的情况同步进记录（比如本地覆盖更新后自动失效旧的手动版本）
+        await Task.Delay(60);
+        Refresh();
+    }
 
     private void ChkShowDisabled_Changed(object sender, RoutedEventArgs e) => Rebuild();
 

@@ -60,6 +60,62 @@ public sealed class ModManager
         }
     }
 
+    /// <summary>
+    /// 规范化手动填写的版本号：null/空白 = 清除；格式不对返回 ""。
+    /// 允许 1.2.3 / 1.2.3.4 / v1.2.3 / 1.2.3-beta / 1.2.3-rc.1 / 2026.12.01 这类写法，最长 32 个字符。
+    /// </summary>
+    public static string? NormalizeManualVersion(string? raw)
+    {
+        var s = (raw ?? "").Trim();
+        if (s.Length == 0) return null;
+        if (s.Length > 32) return "";
+        if ((s[0] is 'v' or 'V') && s.Length > 1 && char.IsDigit(s[1])) s = s[1..];
+        if (!char.IsAsciiDigit(s[0])) return "";
+        foreach (var c in s)
+            if (!(char.IsAsciiLetterOrDigit(c) || c is '.' or '-' or '+' or '_')) return "";
+        return s;
+    }
+
+    /// <summary>
+    /// 手动设置模组的版本号（null/空 = 清除，恢复按 DLL 读取）。
+    /// 只写启动器自己的记录（data\instances），不动游戏目录里的任何文件；游戏运行时也能改。
+    /// </summary>
+    public (bool ok, string message) SetManualVersion(ModEntry mod, string? rawVersion)
+    {
+        if (mod is null) return (false, "没有选中模组");
+        var v = NormalizeManualVersion(rawVersion);
+        if (v == "")
+            return (false, "版本号格式不对：请填 1.2.3 这样的数字版本（可带 v 前缀或 -beta 这类后缀），最长 32 个字符。");
+
+        var rec = Store.GetRecord(mod.RelPath) ?? new ModRecord
+        {
+            DisplayName = mod.DisplayName,
+            InstalledVersion = mod.Version ?? mod.AssemblyVersion
+        };
+
+        if (v is null)
+        {
+            rec.ManualVersion = null;
+            rec.ManualVersionHash = null;
+            mod.ManualVersion = null;
+            Store.SetRecord(mod.RelPath, rec);
+            Store.Save();
+            var back = mod.DisplayVersion;
+            return (true, string.IsNullOrWhiteSpace(back)
+                ? $"已清除「{mod.DisplayName}」的手动版本号"
+                : $"已清除「{mod.DisplayName}」的手动版本号，回到 DLL 版本 {back}");
+        }
+
+        rec.ManualVersion = v;
+        rec.ManualVersionHash = mod.MainDllHash;
+        if (string.IsNullOrWhiteSpace(rec.DisplayName)) rec.DisplayName = mod.DisplayName;
+        rec.InstalledVersion ??= mod.Version ?? mod.AssemblyVersion;
+        mod.ManualVersion = v;
+        Store.SetRecord(mod.RelPath, rec);
+        Store.Save();
+        return (true, $"已把「{mod.DisplayName}」的版本号设为 {v}");
+    }
+
     /// <summary>批量切换，返回成功数。切换期间游戏必须关闭，否则文件被占用。</summary>
     public (int ok, List<string> errors) SetManyEnabled(IEnumerable<ModEntry> mods, bool enabled, IProgress<string>? progress = null)
     {

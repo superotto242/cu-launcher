@@ -146,6 +146,8 @@ public partial class MainWindow : Window
                 _pages[type] = page;
             }
             Host.Content = page;
+            // 模组管理页会被缓存复用：每次切回来都重新扫盘，别拿旧列表（版本号/来源可能在别的页面里刚改过）
+            if (type == typeof(ModsView) && page.IsLoaded) ((ModsView)page).RefreshFromDisk();
             SetStatus("就绪");
         }
         catch (Exception ex)

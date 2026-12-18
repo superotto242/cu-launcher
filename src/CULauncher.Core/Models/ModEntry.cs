@@ -53,7 +53,20 @@ public sealed class ModEntry
     public string? PluginName { get; set; }
     public string? Version { get; set; }
     public string? AssemblyVersion { get; set; }
+    /// <summary>
+    /// 用户在启动器里手动设定的版本号（只写启动器自己的记录，不动 DLL；null/空 = 没设）。
+    /// 有些作者发 GitHub / Nexus 新版时忘了改 DLL 里的 BepInPlugin 版本，读出来永远是旧的，这时靠它纠正。
+    /// </summary>
+    public string? ManualVersion { get; set; }
     public string? Author { get; set; }
+
+    /// <summary>启动器里展示、以及「检查更新」拿来比较的版本：手动设定优先，其次 DLL 里的版本，最后是程序集版本。</summary>
+    public string? DisplayVersion =>
+        !string.IsNullOrWhiteSpace(ManualVersion) ? ManualVersion!.Trim()
+        : !string.IsNullOrWhiteSpace(Version) ? Version
+        : AssemblyVersion;
+
+    public bool HasManualVersion => !string.IsNullOrWhiteSpace(ManualVersion);
 
     public List<string> PluginDlls { get; } = new();
     public List<string> LibraryDlls { get; } = new();

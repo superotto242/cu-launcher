@@ -54,7 +54,7 @@ public sealed class LocalIndex
             {
                 RelPath = mod.RelPath,
                 Name = string.IsNullOrWhiteSpace(mod.DisplayName) ? mod.RelPath : mod.DisplayName,
-                Version = string.IsNullOrWhiteSpace(mod.Version) ? rec?.InstalledVersion : mod.Version,
+                Version = string.IsNullOrWhiteSpace(mod.DisplayVersion) ? rec?.InstalledVersion : mod.DisplayVersion,
                 Guid = mod.PluginGuid,
                 NexusModId = rec?.Source?.NexusModId?.ToString(),
                 GitHubRepo = rec?.Source?.GitHubRepo,

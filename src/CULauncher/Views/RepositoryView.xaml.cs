@@ -1296,12 +1296,21 @@ public partial class RepositoryView : UserControl
             using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
             var bytes = await http.GetByteArrayAsync(asset.Url);
             await File.WriteAllBytesAsync(target, bytes);
-            await InstallFileAsync(target);
+            // 从 GitHub 仓库页装的资产也要记下来源，否则「检查更新」永远认不出它是 GitHub 模组
+            await InstallFileAsync(target, GhSourceFromBox());
         }
         catch (Exception ex)
         {
             MessageBox.Show("下载失败：" + ex.Message, "GitHub 下载", MessageBoxButton.OK, MessageBoxImage.Error);
         }
         finally { BarNexus.Visibility = Visibility.Collapsed; }
+    }
+
+    private ModSource? GhSourceFromBox()
+    {
+        var parsed = GitHubClient.ParseSlug((TxtGhSlug.Text ?? "").Trim());
+        var slug = parsed is null ? _ghSlug : $"{parsed.Value.owner}/{parsed.Value.repo}";
+        if (string.IsNullOrWhiteSpace(slug)) return null;
+        return new ModSource { Type = ModSourceType.GitHub, GitHubRepo = slug, Url = $"https://github.com/{slug}" };
     }
 }

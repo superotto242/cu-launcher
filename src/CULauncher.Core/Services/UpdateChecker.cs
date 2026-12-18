@@ -66,7 +66,7 @@ public sealed class UpdateChecker
             }
             info.RelPath = mod.RelPath;
             info.Name = mod.DisplayName;
-            info.CurrentVersion ??= mod.Version ?? mod.AssemblyVersion;
+            info.CurrentVersion ??= mod.DisplayVersion;
             result.All.Add(info);
             if (info.IsNewer) result.Updates.Add(info);
         }
@@ -92,7 +92,7 @@ public sealed class UpdateChecker
             return new UpdateInfo { Note = "未配置 Nexus API Key，跳过", PageUrl = ModPageUrl(mod) };
         var online = await _nexus.GetModAsync(mod.Source!.NexusModId!.Value.ToString(), ct);
         if (online is null) return new UpdateInfo { CheckFailed = true, Note = "Nexus 上没有这个模组" };
-        var cur = mod.Version ?? mod.AssemblyVersion;
+        var cur = mod.DisplayVersion;
         return new UpdateInfo
         {
             LatestVersion = online.Version,
@@ -108,7 +108,7 @@ public sealed class UpdateChecker
         if (p is null) return new UpdateInfo { CheckFailed = true, Note = "GitHub 仓库地址格式不对" };
         var rel = await _github.GetLatestReleaseAsync(p.Value.owner, p.Value.repo, ct);
         if (rel is null) return new UpdateInfo { Note = "该仓库没有 Release（可能只发源码）", CheckFailed = false };
-        var cur = mod.Version ?? mod.AssemblyVersion;
+        var cur = mod.DisplayVersion;
         var asset = rel.BestAsset;
         return new UpdateInfo
         {
