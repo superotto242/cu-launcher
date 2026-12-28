@@ -6,7 +6,7 @@ param(
 # 而不是一律 return true —— 否则模组会把所有 NPC 都当成玩家本体，逐帧跑玩家逻辑，造成卡顿/假死。
 
 $ErrorActionPreference = "Stop"
-Add-Type -Path "D:\SUPEROTTO\未知伤亡启动器相关\dist\Mono.Cecil.dll"
+Add-Type -Path "D:\SUPEROTTO\deepseek专用工作区\工作区3\CUL启动器\源码\dist\Mono.Cecil.dll"
 
 $root = "D:\steam\steamapps\common\Casualties Unknown"
 $src = "$Dll.orig-krok"

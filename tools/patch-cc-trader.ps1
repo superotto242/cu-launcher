@@ -13,7 +13,7 @@ param(
 #   2) TraderVoreInteraction.UpdateSuccessChance() 整体改成空实现（只负责按钮上色，
 #      而且模组里 failChance 从没被赋值，判定本来就恒成功），避免它再抛异常。
 $ErrorActionPreference = "Stop"
-Add-Type -Path "D:\SUPEROTTO\未知伤亡启动器相关\dist\Mono.Cecil.dll"
+Add-Type -Path "D:\SUPEROTTO\deepseek专用工作区\工作区3\CUL启动器\源码\dist\Mono.Cecil.dll"
 
 $root = "D:\steam\steamapps\common\Casualties Unknown"
 $resolver = New-Object Mono.Cecil.DefaultAssemblyResolver

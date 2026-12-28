@@ -1,4 +1,4 @@
-﻿# 把 ScavPrototypeSexMod.dll 的英文语言资源替换成中文
+# 把 ScavPrototypeSexMod.dll 的英文语言资源替换成中文
 # 用法：powershell -File patch-scavsex-en.ps1
 #   读：游戏里当前的 ScavPrototypeSexMod.dll（已被打过 zh-cn 别名 + Inject 强制 zh-cn）
 #   写：同目录 ScavPrototypeSexMod.dll（先备份成 .bak-en）
@@ -9,8 +9,8 @@ $ErrorActionPreference = 'Stop'
 
 $gameRoot = 'D:\steam\steamapps\common\Casualties Unknown'
 $dll      = Join-Path $gameRoot 'BepInEx\plugins\ScavPrototypeSexMod.dll'
-$cecil    = 'D:\SUPEROTTO\未知伤亡启动器相关\dist\Mono.Cecil.dll'
-$locDir   = 'D:\SUPEROTTO\未知伤亡启动器相关\localization\scavsex'
+$cecil    = 'D:\SUPEROTTO\deepseek专用工作区\工作区3\CUL启动器\源码\dist\Mono.Cecil.dll'
+$locDir   = 'D:\SUPEROTTO\deepseek专用工作区\工作区3\CUL启动器\源码\localization\scavsex'
 
 Add-Type -Path $cecil
 

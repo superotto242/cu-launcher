@@ -5,7 +5,7 @@ param(
 # 兼容性扫描：把模组 IL 里所有对「游戏程序集」的字段/方法引用试着 Resolve 一遍，
 # 解不出来的多半是游戏更新后改名/改签名的成员（运行时就是 MissingFieldException / MissingMethodException）。
 $ErrorActionPreference = "Stop"
-Add-Type -Path "D:\SUPEROTTO\未知伤亡启动器相关\dist\Mono.Cecil.dll"
+Add-Type -Path "D:\SUPEROTTO\deepseek专用工作区\工作区3\CUL启动器\源码\dist\Mono.Cecil.dll"
 
 $root = "D:\steam\steamapps\common\Casualties Unknown"
 $resolver = New-Object Mono.Cecil.DefaultAssemblyResolver

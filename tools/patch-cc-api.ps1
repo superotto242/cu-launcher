@@ -6,7 +6,7 @@ param(
 # 模组是按旧版编译的，IL 里是 ldfld/stfld BuildingEntity::health → 运行时 MissingFieldException，
 # 每帧抛 1800+ 次，吞商人的 Postfix 直接中断。这里把字段访问改写成属性调用。
 $ErrorActionPreference = "Stop"
-Add-Type -Path "D:\SUPEROTTO\未知伤亡启动器相关\dist\Mono.Cecil.dll"
+Add-Type -Path "D:\SUPEROTTO\deepseek专用工作区\工作区3\CUL启动器\源码\dist\Mono.Cecil.dll"
 
 $root = "D:\steam\steamapps\common\Casualties Unknown"
 $resolver = New-Object Mono.Cecil.DefaultAssemblyResolver

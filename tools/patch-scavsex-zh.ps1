@@ -1,14 +1,14 @@
 # 更新 ScavPrototypeSexMod.dll 里的中文语言资源（zh-CN.json / zh-cn.json / 对话）
 # 用法：powershell -File patch-scavsex-zh.ps1
-#   源：D:\SUPEROTTO\未知伤亡启动器相关\localization\scavsex\zh-CN.full.json 与 Dialogue-zh-CN.json
+#   源：D:\SUPEROTTO\deepseek专用工作区\工作区3\CUL启动器\源码\localization\scavsex\zh-CN.full.json 与 Dialogue-zh-CN.json
 #   写：游戏目录里的 ScavPrototypeSexMod.dll（先备份 .bak-zh）
 
 $ErrorActionPreference = 'Stop'
 
 $gameRoot = 'D:\steam\steamapps\common\Casualties Unknown'
 $dll      = Join-Path $gameRoot 'BepInEx\plugins\ScavPrototypeSexMod.dll'
-$cecil    = 'D:\SUPEROTTO\未知伤亡启动器相关\dist\Mono.Cecil.dll'
-$locDir   = 'D:\SUPEROTTO\未知伤亡启动器相关\localization\scavsex'
+$cecil    = 'D:\SUPEROTTO\deepseek专用工作区\工作区3\CUL启动器\源码\dist\Mono.Cecil.dll'
+$locDir   = 'D:\SUPEROTTO\deepseek专用工作区\工作区3\CUL启动器\源码\localization\scavsex'
 
 Add-Type -Path $cecil
 
