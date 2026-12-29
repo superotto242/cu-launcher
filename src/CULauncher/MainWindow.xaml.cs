@@ -16,6 +16,12 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        try
+        {
+            var ver = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
+            if (ver != null) TxtVersion.Text = $"v{ver.Major}.{ver.Minor}.{ver.Build}";
+        }
+        catch { }
         Loaded += OnLoaded;
         LauncherState.InstanceChanged += OnInstanceChanged;
         LauncherState.DataChanged += OnDataChanged;

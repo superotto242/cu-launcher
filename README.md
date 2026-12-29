@@ -1,6 +1,6 @@
 # CUL启动器
 
-《Casualties: Unknown》的桌面模组管理器（C# / WPF / .NET 8），绿色便携，图标是游戏主角 Expie。
+《Casualties: Unknown》的桌面模组管理器（C# / WPF / .NET 8），单文件免安装（数据在 `%LOCALAPPDATA%\CUL启动器\data`），图标是游戏主角 Expie。
 
 > **下载**：[最新版 v1.3.0 · Windows x64 免安装](https://github.com/superotto242/cu-launcher/releases/latest) —— 解压双击即可，不需要装 .NET。
 

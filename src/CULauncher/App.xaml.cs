@@ -9,9 +9,19 @@ public partial class App : Application
 {
     protected override void OnStartup(StartupEventArgs e)
     {
-        // 便携模式：data 目录始终在 exe 旁边
-        AppPaths.BaseDir = AppContext.BaseDirectory;
-        AppPaths.Ensure();
+        // 数据默认放 %LOCALAPPDATA%\CUL启动器\data（exe 放只读目录 / 受限目录也能写），旧版 exe 旁 data\ 会自动迁过去
+        try
+        {
+            AppPaths.InitForApp();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show("无法初始化数据目录：\n\n" + ex.Message, "CUL启动器",
+                MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+            return;
+        }
+        try { Directory.SetCurrentDirectory(AppPaths.DataDir); } catch { }
 
         DispatcherUnhandledException += OnUnhandled;
         AppDomain.CurrentDomain.UnhandledException += (_, args) =>
